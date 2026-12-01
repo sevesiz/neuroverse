@@ -1,0 +1,23 @@
+---
+// 홈(splash) 첫 화면. Starlight의 기본 Hero를 시안 B 레이아웃으로 바꿉니다.
+import NextWord from './NextWord.astro';
+import { lunchTree } from '../data/next-word.ts';
+---
+
+<section class="nv-home-hero">
+	<div class="nv-home-hero__text">
+		<p class="nv-eyebrow">// 오픈소스 AI 교재 · 무료</p>
+		<h1>읽기 전에,<br />먼저 눌러보세요.</h1>
+		<p class="nv-home-hero__lead">
+			ChatGPT가 어떻게 답을 만드는지, AI가 어떻게 배우는지, 그리고 어떻게 써야 제대로 쓰는 건지. 직접 만져보는 실험과
+			교재로 확인합니다.
+		</p>
+		<div class="nv-actions">
+			<a class="nv-action nv-action--primary" href="/clear/why-learn/">1권 처음부터 읽기</a>
+			<a class="nv-action" href="/basics/">기초 이론 편</a>
+		</div>
+	</div>
+	<div class="nv-home-hero__demo">
+		<NextWord prompt="오늘 점심은" tree={lunchTree} title="실험 01 · 다음 말을 고르는 AI" />
+	</div>
+</section>

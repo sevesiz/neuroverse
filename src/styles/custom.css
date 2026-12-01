@@ -1,0 +1,374 @@
+/* NEUROVERSE 테마 — 시안 B "실험실 노트" 구조 + 블루 그레이 팔레트. 색은 아래 변수만 바꾸면 사이트 전체에 반영됩니다. */
+@import '@fontsource/ibm-plex-sans-kr/400.css';
+@import '@fontsource/ibm-plex-sans-kr/500.css';
+@import '@fontsource/ibm-plex-sans-kr/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+/* 팔레트 "블루 그레이" — 차가운 회청색 바탕, 짙은 남회색 글자, 파랑 포인트.
+   --nv-line(테두리)·--nv-shadow(그림자)·--nv-grid(모눈)만 바꿔도 분위기가 크게 달라집니다. */
+
+/* 어두운 모드 (Starlight 기본값) */
+:root {
+	--sl-font: 'IBM Plex Sans KR', system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+	--sl-content-width: 46rem;
+
+	--sl-color-accent-low: #222e4a;
+	--sl-color-accent: #8ab0ff;
+	--sl-color-accent-high: #c9daff;
+	--sl-color-white: #e4e8f0;
+	--sl-color-gray-1: #d9dee7;
+	--sl-color-gray-2: #c1c8d4;
+	--sl-color-gray-3: #9aa4b5;
+	--sl-color-gray-4: #5e6879;
+	--sl-color-gray-5: #2e3544;
+	--sl-color-gray-6: #1f2430;
+	--sl-color-black: #151922;
+	--sl-color-bg-nav: #151922;
+	--sl-color-bg-sidebar: #151922;
+
+	--nv-ink: #e4e8f0;
+	--nv-paper: #1c212c;
+	--nv-line: #2e3544;
+	--nv-shadow: #0b0d12;
+	--nv-grid: rgba(255, 255, 255, 0.022);
+	--nv-bar: #222e4a;
+}
+
+/* 밝은 모드 */
+:root[data-theme='light'] {
+	--sl-color-accent-low: #e1e9fa;
+	--sl-color-accent: #3563c9;
+	--sl-color-accent-high: #23479a;
+	--sl-color-white: #1f2733;
+	--sl-color-gray-1: #2a3340;
+	--sl-color-gray-2: #3d4757;
+	--sl-color-gray-3: #5b6676;
+	--sl-color-gray-4: #8f9aab;
+	--sl-color-gray-5: #cdd5e0;
+	--sl-color-gray-6: #e3e8ef;
+	--sl-color-gray-7: #eef1f6;
+	--sl-color-black: #f5f7fa;
+	--sl-color-bg-nav: #f5f7fa;
+	--sl-color-bg-sidebar: #f5f7fa;
+
+	--nv-ink: #1f2733;
+	--nv-paper: #ffffff;
+	--nv-line: #d9dfe8;
+	--nv-shadow: #dde3ec;
+	--nv-grid: rgba(40, 70, 120, 0.045);
+	--nv-bar: #e1e9fa;
+}
+
+/* 아주 옅은 모눈종이 배경 */
+body {
+	background-color: var(--sl-color-black);
+	background-image: linear-gradient(var(--nv-grid) 1px, transparent 1px),
+		linear-gradient(90deg, var(--nv-grid) 1px, transparent 1px);
+	background-size: 32px 32px;
+}
+.header {
+	border-bottom: 1px solid var(--nv-line);
+}
+.site-title {
+	gap: 0.55rem;
+	font-family: var(--sl-font-mono);
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+/* 아이콘을 글자 높이에 맞춤 */
+:root .site-title img {
+	height: 1.2em;
+	width: auto;
+}
+
+/* 본문 */
+.sl-markdown-content {
+	line-height: 1.85;
+	word-break: keep-all;
+	overflow-wrap: break-word;
+}
+.sl-markdown-content :is(h1, h2, h3) ,
+h1#_top {
+	letter-spacing: -0.02em;
+}
+.sl-markdown-content pre,
+.expressive-code .frame {
+	border-radius: 8px;
+}
+
+/* 카드: 잉크 테두리 + 각진 그림자 */
+.card,
+.sl-link-card {
+	border: 1px solid var(--nv-line) !important;
+	border-radius: 10px;
+	background: var(--nv-paper);
+	box-shadow: 4px 4px 0 var(--nv-shadow);
+}
+.sl-link-card:hover {
+	transform: translate(-1px, -1px);
+	box-shadow: 5px 5px 0 var(--nv-shadow);
+}
+
+/* '더 깊게' 접기 블록 */
+.sl-markdown-content details {
+	border: 1px dashed var(--nv-line);
+	border-radius: 8px;
+	padding: 0.75rem 1rem;
+	background: var(--nv-paper);
+}
+.sl-markdown-content details summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+.sl-markdown-content details[open] summary {
+	margin-bottom: 0.75rem;
+}
+
+/* 긴 수식은 가로 스크롤 */
+.katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+/* ───── 위젯 공통 틀 (.nv-widget) ───── */
+.nv-widget {
+	margin: 2rem 0;
+	border: 1px solid var(--nv-line);
+	border-radius: 10px;
+	background: var(--nv-paper);
+	box-shadow: 5px 5px 0 var(--nv-shadow);
+	overflow: hidden;
+	color: var(--sl-color-white);
+}
+.nv-widget__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.6rem 1rem;
+	border-bottom: 1px solid var(--nv-line);
+	font-family: var(--sl-font-mono);
+	font-size: 0.75rem;
+}
+.nv-widget__body {
+	padding: 1.25rem;
+}
+.nv-btn {
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 6px;
+	background: var(--nv-paper);
+	color: var(--sl-color-white);
+	font: inherit;
+	cursor: pointer;
+}
+.nv-btn--small {
+	min-height: 2rem;
+	padding: 0 0.6rem;
+	font-size: 0.75rem;
+}
+.nv-btn:hover {
+	border-color: var(--sl-color-accent);
+}
+.nv-btn:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+.nv-note {
+	margin: 0.9rem 0 0;
+	font-size: 0.8rem;
+	color: var(--sl-color-gray-3);
+	line-height: 1.6;
+}
+
+/* 다음 말 고르기 */
+.nw-sentence {
+	margin: 0;
+	font-size: 1.5rem;
+	font-weight: 500;
+	line-height: 1.5;
+}
+.nw-caret {
+	color: var(--sl-color-accent);
+	animation: nw-blink 1s steps(1) infinite;
+}
+@keyframes nw-blink {
+	50% {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.nw-caret {
+		animation: none;
+	}
+}
+.nw-hint {
+	margin: 1rem 0 0.75rem;
+	font-size: 0.875rem;
+	color: var(--sl-color-gray-3);
+}
+.nw-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: 0.5rem;
+}
+.nw-option {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	overflow: hidden;
+	text-align: left;
+	font-size: 1rem;
+}
+.nw-option__bar {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: var(--nv-bar);
+	opacity: 0.9;
+}
+.nw-option__word,
+.nw-option__p {
+	position: relative;
+}
+.nw-option__p {
+	font-family: var(--sl-font-mono);
+	font-size: 0.75rem;
+	color: var(--sl-color-gray-3);
+}
+
+/* ───── 홈 ───── */
+.nv-home-hero {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3rem;
+	padding: 3rem 0 2rem;
+}
+.nv-home-hero__text {
+	flex: 1 1 24rem;
+	min-width: 0;
+}
+.nv-home-hero__demo {
+	flex: 1 1 26rem;
+	min-width: 0;
+}
+.nv-home-hero__demo .nv-widget {
+	margin: 0;
+}
+.nv-eyebrow {
+	margin: 0 0 1rem;
+	font-family: var(--sl-font-mono);
+	font-size: 0.8rem;
+	color: var(--sl-color-accent);
+}
+.nv-home-hero h1 {
+	margin: 0;
+	font-size: clamp(2.4rem, 5vw, 3.5rem);
+	line-height: 1.2;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--sl-color-white);
+}
+.nv-home-hero__lead {
+	margin: 1.5rem 0 0;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	color: var(--sl-color-gray-2);
+	max-width: 30em;
+}
+.nv-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 2rem;
+}
+.nv-action {
+	display: inline-flex;
+	align-items: center;
+	min-height: 3rem;
+	padding: 0 1.4rem;
+	border: 1px solid var(--nv-line);
+	border-radius: 6px;
+	font-weight: 500;
+	text-decoration: none;
+	color: var(--sl-color-white);
+	background: var(--nv-paper);
+}
+.nv-action--primary {
+	background: var(--nv-ink);
+	color: var(--sl-color-black);
+}
+.nv-action:hover {
+	color: inherit;
+	opacity: 0.9;
+}
+.nv-action--primary:hover {
+	color: var(--sl-color-black);
+}
+
+/* 활용 가이드 확인일 표시 */
+.nv-checked {
+	display: inline-block;
+	margin: 0.75rem 0 0;
+	padding: 0.3rem 0.65rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 4px;
+	font-family: var(--sl-font-mono);
+	font-size: 0.75rem;
+	color: var(--sl-color-gray-3);
+}
+.nv-checked--stale {
+	border-color: var(--sl-color-orange, #d97706);
+	color: var(--sl-color-white);
+	background: var(--sl-color-orange-low, #3a2a10);
+}
+
+/* 제목 아래 메타 줄: 글쓴이 · 도움 · 확인일 */
+.nv-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	margin-top: 0.85rem;
+	font-size: 0.875rem;
+	color: var(--sl-color-gray-3);
+}
+.nv-meta__label {
+	margin-right: 0.4rem;
+	font-family: var(--sl-font-mono);
+	font-size: 0.75rem;
+	color: var(--sl-color-gray-4);
+}
+.nv-meta a {
+	color: var(--sl-color-white);
+}
+.nv-meta .nv-checked {
+	margin: 0;
+}
+
+/* 공식 / 기여 자료 배지 */
+.nv-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 700;
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent-high);
+}
+.nv-badge--community {
+	background: transparent;
+	border: 1px solid var(--nv-line);
+	color: var(--sl-color-gray-2);
+}
+.nv-community-note {
+	margin: 0.75rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--sl-color-gray-3);
+}

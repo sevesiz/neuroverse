@@ -1,0 +1,93 @@
+---
+// 제목 아래 메타 줄: [공식 / 기여 자료] · 글쓴이 · 도움 · AI 도움 · 확인일
+// - 교재(clear, basics)와 활용 가이드(guide)는 공식. 자료실(library)은 official: true인 글만 공식.
+// - 기여 자료는 authors가 꼭 있어야 합니다 (없으면 빌드가 멈춥니다).
+// - aiAssisted는 기여 자료에서만 표시합니다. 공식 글에는 붙이지 않습니다.
+// - checked: 빌드 시점 기준 6개월이 지나면 오래된 정보일 수 있다는 경고.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { authors as registry } from '../data/authors';
+
+const route = Astro.locals.starlightRoute;
+const data = route.entry.data;
+const id: string = route.entry.id;
+
+const OFFICIAL_DIRS = ['clear', 'basics', 'guide'];
+const parts = id.split('/');
+const section = parts[0];
+const isIndex = parts.length === 1;
+const isLibraryItem = section === 'library' && !isIndex;
+const official = OFFICIAL_DIRS.includes(section) || data.official === true;
+const community = isLibraryItem && !official;
+
+if (community && !(data.authors && data.authors.length)) {
+	throw new Error(`[자료실] '${id}' 에 authors(글쓴이)가 없습니다. frontmatter에 authors: [아이디] 를 추가하세요.`);
+}
+
+const resolve = (key: string) => {
+	const a = registry[key];
+	if (!a) return { name: key, href: undefined };
+	return { name: a.name, href: a.url ?? (a.github ? `https://github.com/${a.github}` : undefined) };
+};
+const authors = (data.authors ?? []).map(resolve);
+const contributors = (data.contributors ?? []).map(resolve);
+const ai = community && data.aiAssisted ? (data.aiAssisted === true ? '초안 작성 보조' : data.aiAssisted) : null;
+
+const checked: Date | undefined = data.checked;
+const STALE_DAYS = 183;
+const stale = checked ? (Date.now() - checked.getTime()) / 86_400_000 > STALE_DAYS : false;
+const label = checked
+	? `${checked.getFullYear()}-${String(checked.getMonth() + 1).padStart(2, '0')}-${String(checked.getDate()).padStart(2, '0')}`
+	: '';
+const badge = isIndex ? null : official && (isLibraryItem || OFFICIAL_DIRS.includes(section)) ? '공식' : community ? '기여 자료' : null;
+const showMeta = badge || authors.length > 0 || contributors.length > 0 || checked;
+---
+
+<Default />
+{
+	showMeta && (
+		<div class="nv-meta">
+			{badge && <span class:list={['nv-badge', { 'nv-badge--community': community }]}>{badge}</span>}
+			{authors.length > 0 && (
+				<span class="nv-meta__item">
+					<span class="nv-meta__label">글</span>
+					{authors.map((a, i) => (
+						<>
+							{i > 0 && ', '}
+							{a.href ? <a href={a.href} rel="author">{a.name}</a> : <span>{a.name}</span>}
+						</>
+					))}
+				</span>
+			)}
+			{contributors.length > 0 && (
+				<span class="nv-meta__item">
+					<span class="nv-meta__label">도움</span>
+					{contributors.map((a, i) => (
+						<>
+							{i > 0 && ', '}
+							{a.href ? <a href={a.href}>{a.name}</a> : <span>{a.name}</span>}
+						</>
+					))}
+				</span>
+			)}
+			{ai && (
+				<span class="nv-meta__item">
+					<span class="nv-meta__label">AI 도움</span>
+					<span>{ai}</span>
+				</span>
+			)}
+			{checked && (
+				<span class:list={['nv-meta__item', 'nv-checked', { 'nv-checked--stale': stale }]}>
+					내용 확인일 {label}
+					{stale && ' · 확인한 지 6개월이 넘었습니다. 도구나 기능이 바뀌었을 수 있어요.'}
+				</span>
+			)}
+		</div>
+	)
+}
+{
+	community && (
+		<p class="nv-community-note">
+			기여자가 올리고 운영자가 검토해 공개한 자료입니다. 틀린 곳이 있으면 아래 “페이지 편집”으로 알려주세요.
+		</p>
+	)
+}

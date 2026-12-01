@@ -1,0 +1,43 @@
+name: 새 장 제안
+description: 새 장이나 큰 수정, 실습 아이디어를 제안해 주세요
+title: "[제안] "
+labels: ["제안"]
+body:
+  - type: dropdown
+    id: book
+    attributes:
+      label: 어느 책에 들어가면 좋을까요?
+      options:
+        - 1권 · AI 바로 알기 편
+        - 2권 · 기초 이론 편
+        - 잘 모르겠어요 / 새 책
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: 장 제목 (가제)
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 왜 필요한가요?
+      description: 이 장을 읽은 독자가 무엇을 알게 되나요? 기존 장과 겹치지 않나요?
+    validations:
+      required: true
+  - type: textarea
+    id: outline
+    attributes:
+      label: 대략의 구성
+      description: 섹션 제목, 쓸 예시, 실습이나 위젯 아이디어
+  - type: textarea
+    id: sources
+    attributes:
+      label: 참고할 근거
+  - type: checkboxes
+    id: write
+    attributes:
+      label: 직접 쓰실 건가요?
+      options:
+        - label: 네, 방향이 정해지면 직접 써서 PR을 올릴게요

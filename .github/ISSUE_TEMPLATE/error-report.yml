@@ -1,0 +1,31 @@
+name: 오류 제보
+description: 교재의 틀린 설명, 오탈자, 깨진 링크를 알려주세요
+title: "[오류] "
+labels: ["오류"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: 어느 장인가요?
+      description: 페이지 주소나 장 번호를 적어주세요
+      placeholder: "https://neuroverse.fyi/basics/next-token/ 또는 2권 3.1"
+    validations:
+      required: true
+  - type: textarea
+    id: quote
+    attributes:
+      label: 문제가 있는 문장
+      description: 해당 문장을 그대로 붙여넣어 주세요
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 무엇이 틀렸나요? 어떻게 고치면 좋을까요?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 근거 (선택)
+      description: 확인할 수 있는 논문, 공식 문서, 기사 링크가 있으면 적어주세요

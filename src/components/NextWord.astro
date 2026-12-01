@@ -1,0 +1,92 @@
+---
+/**
+ * 다음 말 고르기 위젯.
+ * tree: { "": [[후보, 확률], ...], "고른말": [[다음 후보, 확률], ...] }
+ *   - "" 은 시작 후보, 나머지 키는 "직전에 고른 말" 다음에 올 후보입니다.
+ *   - 확률은 0~1 사이 숫자. 설명용 예시 값이면 note에 그렇게 적어주세요.
+ */
+interface Props {
+	prompt: string;
+	tree: Record<string, [string, number][]>;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	prompt,
+	tree,
+	title = '실험 · 다음 말 고르기',
+	hint = '다음에 올 말을 하나 골라보세요. 막대는 각 후보의 확률이에요.',
+	note = '확률은 설명을 위해 직접 정한 예시 숫자예요. 실제 모델의 값이 아니에요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-nextword data-prompt={prompt} data-tree={JSON.stringify(tree)}>
+	<div class="nv-widget__bar">
+		<span>{title}</span>
+		<button type="button" class="nv-btn nv-btn--small" data-reset>처음부터</button>
+	</div>
+	<div class="nv-widget__body">
+		<p class="nw-sentence" aria-live="polite"><span data-text>{prompt}</span> <span class="nw-caret" aria-hidden="true">▍</span></p>
+		<p class="nw-hint" data-hint>{hint}</p>
+		<div class="nw-options" data-options></div>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<script>
+	function setup(root: HTMLElement) {
+		const tree: Record<string, [string, number][]> = JSON.parse(root.dataset.tree || '{}');
+		const prompt = root.dataset.prompt || '';
+		const textEl = root.querySelector<HTMLElement>('[data-text]')!;
+		const hintEl = root.querySelector<HTMLElement>('[data-hint]')!;
+		const optionsEl = root.querySelector<HTMLElement>('[data-options]')!;
+		const hintText = hintEl.textContent || '';
+		let picks: string[] = [];
+
+		function render() {
+			textEl.textContent = [prompt, ...picks].join(' ');
+			const key = picks.length ? picks[picks.length - 1] : '';
+			const candidates = tree[key] || [];
+			optionsEl.replaceChildren();
+			if (candidates.length === 0) {
+				hintEl.textContent = '문장이 끝났어요. 이렇게 한 단어씩 고르고 붙이는 걸 반복하면 긴 답이 됩니다.';
+				return;
+			}
+			hintEl.textContent = hintText;
+			const max = Math.max(...candidates.map(([, p]) => p));
+			for (const [word, p] of candidates) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'nv-btn nw-option';
+				const pct = Math.round(p * 100);
+				btn.setAttribute('aria-label', `${word}, 확률 ${pct}%`);
+				const bar = document.createElement('span');
+				bar.className = 'nw-option__bar';
+				bar.style.width = `${(p / max) * 100}%`;
+				bar.setAttribute('aria-hidden', 'true');
+				const w = document.createElement('span');
+				w.className = 'nw-option__word';
+				w.textContent = word;
+				const pp = document.createElement('span');
+				pp.className = 'nw-option__p';
+				pp.textContent = `${pct}%`;
+				pp.setAttribute('aria-hidden', 'true');
+				btn.append(bar, w, pp);
+				btn.addEventListener('click', () => {
+					picks.push(word);
+					render();
+				});
+				optionsEl.append(btn);
+			}
+		}
+
+		root.querySelector('[data-reset]')!.addEventListener('click', () => {
+			picks = [];
+			render();
+		});
+		render();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-nextword]').forEach(setup);
+</script>

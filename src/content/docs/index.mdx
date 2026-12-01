@@ -1,0 +1,50 @@
+---
+title: NEUROVERSE
+description: 누구나 무료로 읽고, 누구나 고칠 수 있는 한국어 AI 교재
+template: splash
+hero:
+  title: 읽기 전에, 먼저 눌러보세요.
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## 교재 두 권
+
+<CardGrid>
+	<Card title="1권 · AI 바로 알기 편" icon="open-book">
+		누구나 · 6부 19장
+
+		AI가 있는데 왜 배워야 하는지, 도구로 쓰는 법, 일자리, 과장과 환상, 흔한 오해까지.
+
+		[목차 보기 →](/clear/)
+	</Card>
+	<Card title="2권 · 기초 이론 편" icon="seti:notebook">
+		입문 · 6부 23장
+
+		학습, 토큰, 임베딩, 어텐션, RAG, 에이전트, 환각까지. 위젯으로 직접 만져보며 배웁니다.
+
+		[목차 보기 →](/basics/)
+	</Card>
+</CardGrid>
+
+## 어디서부터 읽을까요
+
+<CardGrid>
+	<LinkCard title="AI가 처음이라면" description="1권 1.1 · AI가 다 해주는데, 왜 공부해야 해요?" href="/clear/why-learn/" />
+	<LinkCard title="ChatGPT 원리가 궁금하다면" description="2권 3.1 · LLM이 하는 일은 딱 하나 — 다음 말 맞히기" href="/basics/next-token/" />
+	<LinkCard title="AI 답을 믿어도 될지 모르겠다면" description="1권 2.2 · AI의 답을 받아들이기 전에 확인할 것" href="/clear/check-answers/" />
+	<LinkCard title="같은 질문에 매번 답이 다르다면" description="2권 3.3 · 같은 질문인데 왜 매번 답이 다를까" href="/basics/temperature/" />
+</CardGrid>
+
+## 교재도, 실험도, 실습 코드도 Pull Request로 만듭니다
+
+모든 원고와 실습 코드는 GitHub 공개 저장소에 있습니다. 각 장 아래 **“페이지 편집”** 을 누르면 git을 몰라도 바로 수정 제안을 보낼 수 있고, 검토를 거쳐 반영됩니다.
+
+```text
+neuroverse/
+├─ src/content/docs/   # 교재 원고 (Markdown)
+├─ src/components/     # 실험 위젯
+└─ examples/           # 장별 실습 코드
+```
+
+<LinkCard title="기여 안내" description="오탈자 고치기, 새 장 제안, 실습 코드 추가 방법" href="/contribute/" />

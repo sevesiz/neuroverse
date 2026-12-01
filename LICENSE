@@ -1,0 +1,22 @@
+Copyright (c) NEUROVERSE contributors
+
+The textbook content of this repository (everything under src/content/,
+including text and images, unless noted otherwise) is licensed under the
+Creative Commons Attribution-NonCommercial 4.0 International License
+(CC BY-NC 4.0).
+
+  Summary:  https://creativecommons.org/licenses/by-nc/4.0/deed.ko
+  Full legal code:  https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Additional permissions (granted by the project in addition to CC BY-NC 4.0,
+provided attribution is given):
+  - Use as class material in paid academies, lectures, and courses
+  - Use as internal training material in companies
+Selling the content itself (e-books, paid course products, paid subscription
+content, etc.) is not permitted.
+
+Attribution:  출처: Project NEUROVERSE (neuroverse.fyi)
+
+Source code and examples (src/components/, src/styles/, examples/, tools/,
+configuration files) are licensed separately under the MIT License.
+See LICENSE-CODE.
