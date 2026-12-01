@@ -1,0 +1,100 @@
+---
+/**
+ * 단계가 이어지면 오류가 쌓인다 (1권 5.1).
+ * 한 단계가 맞을 확률 p, 단계 수 n일 때 처음부터 끝까지 맞을 확률 = p^n.
+ * 기본값(95%, 10단계)이면 59.9%, 20단계면 35.8% → "100번 중 약 64번은 틀림".
+ */
+import './shared.css';
+
+interface Props {
+	steps?: number;
+	maxSteps?: number;
+	percent?: number;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	steps = 10,
+	maxSteps = 30,
+	percent = 95,
+	title = '실험 · 단계가 이어지면',
+	hint = 'AI가 여러 단계를 사람 확인 없이 이어서 처리한다고 해볼게요. 단계 수와 한 단계가 맞을 확률을 바꿔보세요.',
+	note,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-chain-calc>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<label class="w-slider">
+			<span>단계 수</span>
+			<output data-n-out>{steps}</output>
+			<input type="range" min="1" max={maxSteps} step="1" value={steps} data-n />
+		</label>
+		<label class="w-slider">
+			<span>한 단계가 맞을 확률</span>
+			<output data-p-out>{percent}%</output>
+			<input type="range" min="80" max="99.5" step="0.5" value={percent} data-p />
+		</label>
+		<div class="cc-steps" aria-hidden="true" data-steps></div>
+		<p class="w-score cc-result" aria-live="polite">
+			처음부터 끝까지 다 맞을 확률 <b data-r></b>
+		</p>
+		<span class="w-meter" aria-hidden="true"><span data-bar></span></span>
+		<p class="w-readout" data-read></p>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.cc-steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin: 0.25rem 0 0;
+	}
+	.cc-steps span {
+		width: 1.1rem;
+		height: 1.1rem;
+		border: 1px solid var(--sl-color-accent);
+		border-radius: 3px;
+		background: var(--sl-color-accent-low);
+	}
+	.cc-result {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const nIn = root.querySelector<HTMLInputElement>('[data-n]')!;
+		const pIn = root.querySelector<HTMLInputElement>('[data-p]')!;
+		const box = root.querySelector('[data-steps]')!;
+
+		function render() {
+			const n = Number(nIn.value);
+			const p = Number(pIn.value);
+			const all = (p / 100) ** n;
+			root.querySelector('[data-n-out]')!.textContent = String(n);
+			root.querySelector('[data-p-out]')!.textContent = `${p}%`;
+			box.replaceChildren(...Array.from({ length: n }, () => document.createElement('span')));
+			root.querySelector('[data-r]')!.textContent = `${(all * 100).toFixed(1)}%`;
+			root.querySelector<HTMLElement>('[data-bar]')!.style.width = `${all * 100}%`;
+			const fail = Math.round((1 - all) * 100);
+			root.querySelector('[data-read]')!.textContent =
+				`한 단계는 ${p}% 맞아도, ${n}단계를 이으면 100번 중 약 ${fail}번은 어딘가에서 틀려요. 틀린 결과가 다음 단계로 그대로 넘어가면, 마지막엔 틀린 줄도 모르는 결과가 나와요.`;
+		}
+
+		nIn.addEventListener('input', render);
+		pIn.addEventListener('input', render);
+		render();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-chain-calc]').forEach(setup);
+</script>

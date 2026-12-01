@@ -1,0 +1,148 @@
+---
+/**
+ * 컨텍스트 윈도우 (2권 3.7).
+ * chat: [{ text, n }] — n 은 메시지의 토큰 수. 짝수 번째는 사용자, 홀수 번째는 AI 메시지로 그립니다.
+ * 창 크기(토큰)를 정하면 마지막 메시지부터 거꾸로 채워 넣고, 넘치는 앞쪽 메시지는 흐리게 표시합니다.
+ * 첫 메시지까지 창에 들어오면 knownReply, 아니면 unknownReply 로 답합니다.
+ */
+import './shared.css';
+
+interface Props {
+	chat: { text: string; n: number }[];
+	start?: number;
+	min?: number;
+	max?: number;
+	knownReply?: string;
+	unknownReply?: string;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	chat,
+	start = 60,
+	min = 20,
+	max = 160,
+	knownReply = '민지라고 하셨어요!',
+	unknownReply = '죄송해요, 이 대화에서 이름을 말씀하신 적이 없는 것 같아요.',
+	title = '실험 · 모델이 볼 수 있는 창',
+	hint = '모델이 한 번에 볼 수 있는 양(토큰 수)을 바꿔보세요. 흐리게 변한 메시지는 창 밖이라 모델에게 아예 안 보여요.',
+	note,
+} = Astro.props;
+const total = chat.reduce((s, m) => s + m.n, 0);
+const footer = note ?? `오른쪽 숫자는 각 메시지의 실제 토큰 수예요(o200k_base 기준). 대화 전체는 ${total}토큰이에요.`;
+---
+
+<div
+	class="nv-widget not-content"
+	data-context-window
+	data-chat={JSON.stringify(chat)}
+	data-known={knownReply}
+	data-unknown={unknownReply}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<label class="w-slider">
+			<span>한 번에 볼 수 있는 토큰</span>
+			<output data-win-out>{start}</output>
+			<input type="range" min={min} max={max} step="5" value={start} data-win />
+		</label>
+		<ol class="w-list cw-msgs">
+			{
+				chat.map((m, i) => (
+					<li class:list={['cw-m', i % 2 ? 'cw-m--bot' : 'cw-m--user']} data-m={i}>
+						<span class="cw-who">{i % 2 ? 'AI' : '나'}</span>
+						<span class="cw-txt">{m.text}</span>
+						<span class="cw-n w-mono">{m.n}</span>
+						<span class="sr-only" data-sr />
+					</li>
+				))
+			}
+		</ol>
+		<p class="cw-reply" aria-live="polite"><span class="cw-who">AI</span> <span data-reply></span></p>
+		<p class="w-mono cw-sum" data-sum></p>
+		<p class="nv-note">{footer}</p>
+	</div>
+</div>
+
+<style is:global>
+	.cw-msgs {
+		display: grid;
+		gap: 0.35rem;
+	}
+	.cw-m,
+	.cw-reply {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) auto;
+		gap: 0.6rem;
+		align-items: baseline;
+		margin: 0;
+		padding: 0.45rem 0.7rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+		font-size: 0.875rem;
+		transition: opacity 0.2s;
+	}
+	.cw-m--bot {
+		background: var(--sl-color-accent-low);
+	}
+	.cw-m.is-out {
+		opacity: 0.3;
+		border-style: dashed;
+		background: transparent;
+	}
+	.cw-who {
+		font-family: var(--sl-font-mono);
+		font-size: 0.7rem;
+		color: var(--sl-color-gray-3);
+	}
+	.cw-n {
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	.cw-reply {
+		grid-template-columns: 2rem minmax(0, 1fr);
+		margin-top: 0.75rem;
+		border-color: var(--sl-color-accent);
+		font-weight: 500;
+	}
+	.cw-sum {
+		margin: 0.5rem 0 0;
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const chat: { text: string; n: number }[] = JSON.parse(root.dataset.chat || '[]');
+		const win = root.querySelector<HTMLInputElement>('[data-win]')!;
+		const items = [...root.querySelectorAll<HTMLElement>('[data-m]')];
+
+		function update() {
+			const size = Number(win.value);
+			root.querySelector('[data-win-out]')!.textContent = String(size);
+			// 마지막 메시지(지금 보낸 질문)는 항상 넣고, 앞쪽으로 들어가는 만큼 채웁니다.
+			let used = 0;
+			let first = chat.length;
+			for (let i = chat.length - 1; i >= 0; i--) {
+				if (used + chat[i].n > size && i !== chat.length - 1) break;
+				used += chat[i].n;
+				first = i;
+			}
+			items.forEach((li, i) => {
+				const out = i < first;
+				li.classList.toggle('is-out', out);
+				li.querySelector('[data-sr]')!.textContent = out ? ' (창 밖, 모델에게 안 보임)' : '';
+			});
+			root.querySelector('[data-reply]')!.textContent = first === 0 ? root.dataset.known! : root.dataset.unknown!;
+			root.querySelector('[data-sum]')!.textContent = `창 안: 메시지 ${chat.length - first}개 · ${used}토큰`;
+		}
+
+		win.addEventListener('input', update);
+		update();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-context-window]').forEach(setup);
+</script>

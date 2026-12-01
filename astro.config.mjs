@@ -39,8 +39,11 @@ export default defineConfig({
 					items: [
 						{ label: '이 가이드에 대해', slug: 'guide' },
 						{ label: '0 · 이 가이드를 읽는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/start' } }] },
+						{ label: '1 · 도구 고르기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tools' } }] },
 						{ label: '2 · 잘 시키는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/prompting' } }] },
+						{ label: '3 · 결과 다루기', collapsed: true, items: [{ autogenerate: { directory: 'guide/results' } }] },
 						{ label: '4 · 상황별로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/situations' } }] },
+						{ label: '5 · 기능 제대로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/features' } }] },
 						{ label: '6 · 꿀팁과 사기 걸러내기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tips' } }] },
 					],
 				},

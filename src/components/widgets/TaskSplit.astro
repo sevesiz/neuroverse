@@ -1,0 +1,109 @@
+---
+/**
+ * 직업은 일의 묶음 (1권 3.1). jobs: [{ name, tasks: [[일, 1 = AI가 돕기 쉬움 / 0 = 사람이 중심]...] }].
+ * 직업을 고르면 일 목록과 "AI가 돕기 쉬운 일" 개수가 나옵니다.
+ */
+import './shared.css';
+import type { Job } from '../../data/task-split.ts';
+
+interface Props {
+	jobs: Job[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	jobs,
+	title = '실험 · 직업을 일로 나눠보기',
+	hint = '직업을 골라보세요. 하나의 직업은 여러 가지 일로 이뤄져 있어요.',
+	note,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-task-split data-jobs={JSON.stringify(jobs)}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="직업">
+			{
+				jobs.map((j, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-job={i} aria-pressed={String(i === 0)}>
+						{j.name}
+					</button>
+				))
+			}
+		</div>
+		<ul class="w-list tk-tasks" data-tasks></ul>
+		<p class="w-readout" aria-live="polite" data-sum></p>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.tk-tasks {
+		display: grid;
+		gap: 0.4rem;
+	}
+	.tk-task {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.3rem 0.75rem;
+		padding: 0.55rem 0.75rem;
+		border: 1px solid var(--nv-line);
+		border-left-width: 4px;
+		border-radius: 6px;
+		font-size: 0.9rem;
+	}
+	.tk-task--ai {
+		border-left-color: var(--sl-color-accent);
+	}
+	.tk-task--human {
+		border-left-color: var(--sl-color-gray-4);
+	}
+	.tk-tag {
+		font-family: var(--sl-font-mono);
+		font-size: 0.72rem;
+		color: var(--sl-color-gray-3);
+	}
+	.tk-task--ai .tk-tag {
+		color: var(--sl-color-accent);
+	}
+</style>
+
+<script>
+	type Job = { name: string; tasks: [string, number][] };
+
+	function setup(root: HTMLElement) {
+		const jobs: Job[] = JSON.parse(root.dataset.jobs!);
+		const list = root.querySelector('[data-tasks]')!;
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-job]')];
+
+		function show(i: number) {
+			btns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.job) === i)));
+			const job = jobs[i];
+			list.replaceChildren(
+				...job.tasks.map(([text, ai]) => {
+					const li = document.createElement('li');
+					li.className = `tk-task tk-task--${ai ? 'ai' : 'human'}`;
+					const t = document.createElement('span');
+					t.textContent = text;
+					const tag = document.createElement('span');
+					tag.className = 'tk-tag';
+					tag.textContent = ai ? 'AI가 돕기 쉬움' : '사람이 중심';
+					li.append(t, tag);
+					return li;
+				}),
+			);
+			const n = job.tasks.filter(([, ai]) => ai).length;
+			root.querySelector('[data-sum]')!.textContent =
+				`${job.name}의 일 ${job.tasks.length}가지 중 ${n}가지는 AI가 돕기 쉬워요. 그렇다고 직업이 통째로 사라지기보다는, 그 시간이 나머지 일로 옮겨가며 일의 모양이 바뀌는 경우가 많아요.`;
+		}
+
+		btns.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.job))));
+		show(0);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-task-split]').forEach(setup);
+</script>

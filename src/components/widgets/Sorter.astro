@@ -1,0 +1,117 @@
+---
+/**
+ * 항목마다 칸(bins) 중 하나를 골라보는 분류 위젯 (1권 1.3, 2.4, 4.1, 4.2).
+ * items: [{ text, bin: 보통의 판단(bins 번호), why }]. 고르면 보통의 판단과 이유가 바로 나오고, 다 고르면 몇 개가 같았는지 보여줍니다.
+ */
+import './shared.css';
+import type { SorterItem } from '../../data/clear-sorters.ts';
+
+interface Props {
+	items: SorterItem[];
+	bins: string[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const { items, bins, title = '실험 · 골라보기', hint = '항목마다 어울리는 쪽을 골라보세요.', note } = Astro.props;
+---
+
+<div
+	class="nv-widget not-content"
+	data-sorter
+	data-items={JSON.stringify(items.map((it) => ({ bin: it.bin, why: it.why })))}
+	data-bins={JSON.stringify(bins)}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<ol class="w-list so-cards">
+			{
+				items.map((it, i) => (
+					<li class="so-card" data-i={i}>
+						<p class="so-text">{it.text}</p>
+						<div class="w-ctl so-bins" role="group" aria-label={`"${it.text}" 분류`}>
+							{bins.map((b, j) => (
+								<button type="button" class="nv-btn nv-btn--small w-toggle" data-bin={j} aria-pressed="false">
+									{b}
+								</button>
+							))}
+						</div>
+						<p class="so-why" aria-live="polite" hidden />
+					</li>
+				))
+			}
+		</ol>
+		<p class="w-score so-tally" aria-live="polite" data-tally>{items.length}개 중 0개 골랐어요.</p>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.so-cards {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.so-card {
+		padding: 0.75rem 0.9rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.so-card.is-done {
+		border-color: var(--sl-color-gray-4);
+	}
+	.so-text {
+		margin: 0 0 0.6rem;
+		font-size: 0.95rem;
+		line-height: 1.55;
+	}
+	.so-bins {
+		margin: 0;
+	}
+	.so-why {
+		margin: 0.6rem 0 0;
+		font-size: 0.85rem;
+		line-height: 1.65;
+		color: var(--sl-color-gray-2);
+	}
+	.so-tally {
+		margin-bottom: 0;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const items: { bin: number; why: string }[] = JSON.parse(root.dataset.items!);
+		const bins: string[] = JSON.parse(root.dataset.bins!);
+		const picks = new Map<number, number>();
+		const tally = root.querySelector('[data-tally]')!;
+
+		root.querySelectorAll<HTMLElement>('.so-card').forEach((card) => {
+			const i = Number(card.dataset.i);
+			const why = card.querySelector<HTMLElement>('.so-why')!;
+			const btns = [...card.querySelectorAll<HTMLButtonElement>('[data-bin]')];
+			for (const b of btns) {
+				b.addEventListener('click', () => {
+					const pick = Number(b.dataset.bin);
+					picks.set(i, pick);
+					btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+					card.classList.add('is-done');
+					const same = pick === items[i].bin;
+					const head = document.createElement('b');
+					head.className = same ? 'w-ok' : 'w-bad';
+					head.textContent = same ? '보통도 그렇게 봐요.' : `보통은 "${bins[items[i].bin]}" 쪽으로 봐요.`;
+					why.hidden = false;
+					why.replaceChildren(head, ` ${items[i].why}`);
+
+					const agree = [...picks].filter(([k, v]) => v === items[k].bin).length;
+					tally.textContent =
+						picks.size < items.length
+							? `${items.length}개 중 ${picks.size}개 골랐어요.`
+							: `다 골랐어요. ${items.length}개 중 ${agree}개가 보통의 판단과 같았어요.`;
+				});
+			}
+		});
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-sorter]').forEach(setup);
+</script>

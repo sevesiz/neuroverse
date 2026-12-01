@@ -1,0 +1,135 @@
+---
+/**
+ * 맞아요 / 틀려요 / 단정할 수 없어요 퀴즈 (1권 6.1).
+ * items: [{ s: 문장, a: 0|1|2, why, href?, label? }]. 고르면 바로 설명이 나오고, 점수는 처음 고른 답 기준입니다.
+ */
+import './shared.css';
+import type { MythItem } from '../../data/myths.ts';
+
+interface Props {
+	items: MythItem[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const { items, title = '퀴즈 · 맞을까, 틀릴까', hint = '각 문장이 맞는지 골라보세요. 고르면 바로 설명이 나와요.', note } = Astro.props;
+const answers = ['맞아요', '틀려요', '단정할 수 없어요'];
+---
+
+<div
+	class="nv-widget not-content"
+	data-myth-quiz
+	data-items={JSON.stringify(items.map(({ a, why, href, label }) => ({ a, why, href, label })))}
+	data-answers={JSON.stringify(answers)}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<ol class="mq-qs">
+			{
+				items.map((it, i) => (
+					<li class="mq-q" data-i={i}>
+						<p class="mq-s">{it.s}</p>
+						<div class="w-ctl mq-opts" role="group" aria-label={`${i + 1}번 답`}>
+							{answers.map((a, j) => (
+								<button type="button" class="nv-btn nv-btn--small w-toggle" data-a={j} aria-pressed="false">
+									{a}
+								</button>
+							))}
+						</div>
+						<p class="mq-ex" aria-live="polite" hidden />
+					</li>
+				))
+			}
+		</ol>
+		<p class="w-score mq-score" aria-live="polite" data-score>{items.length}개 중 0개 풀었어요.</p>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.mq-qs {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding-left: 1.6rem;
+	}
+	.mq-q {
+		padding: 0.7rem 0.85rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.mq-q::marker {
+		font-family: var(--sl-font-mono);
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	.mq-s {
+		margin: 0 0 0.55rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		line-height: 1.55;
+	}
+	.mq-opts {
+		margin: 0;
+	}
+	.mq-opts .nv-btn.is-right {
+		border-color: var(--sl-color-green);
+	}
+	.mq-ex {
+		margin: 0.55rem 0 0;
+		font-size: 0.85rem;
+		line-height: 1.65;
+		color: var(--sl-color-gray-2);
+	}
+	.mq-score {
+		margin-bottom: 0;
+	}
+</style>
+
+<script>
+	type Item = { a: number; why: string; href?: string; label?: string };
+
+	function setup(root: HTMLElement) {
+		const items: Item[] = JSON.parse(root.dataset.items!);
+		const answers: string[] = JSON.parse(root.dataset.answers!);
+		const first = new Map<number, boolean>();
+		const score = root.querySelector('[data-score]')!;
+
+		root.querySelectorAll<HTMLElement>('.mq-q').forEach((q) => {
+			const i = Number(q.dataset.i);
+			const it = items[i];
+			const ex = q.querySelector<HTMLElement>('.mq-ex')!;
+			const btns = [...q.querySelectorAll<HTMLButtonElement>('[data-a]')];
+			for (const b of btns) {
+				b.addEventListener('click', () => {
+					const pick = Number(b.dataset.a);
+					const right = pick === it.a;
+					btns.forEach((o) => {
+						o.setAttribute('aria-pressed', String(o === b));
+						o.classList.toggle('is-right', Number(o.dataset.a) === it.a);
+					});
+					if (!first.has(i)) first.set(i, right);
+					const head = document.createElement('b');
+					head.className = right ? 'w-ok' : 'w-bad';
+					head.textContent = right ? '맞혔어요.' : `답은 "${answers[it.a]}"예요.`;
+					ex.hidden = false;
+					ex.replaceChildren(head, ` ${it.why} `);
+					if (it.href) {
+						const a = document.createElement('a');
+						a.href = it.href;
+						a.textContent = it.label ?? '자세히';
+						ex.append(a);
+					}
+					const n = [...first.values()].filter(Boolean).length;
+					score.textContent =
+						first.size === items.length
+							? `처음 고른 답 기준 ${items.length}개 중 ${n}개 맞혔어요.`
+							: `${items.length}개 중 ${first.size}개 풀었어요.`;
+				});
+			}
+		});
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-myth-quiz]').forEach(setup);
+</script>

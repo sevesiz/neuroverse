@@ -1,0 +1,104 @@
+---
+/**
+ * 묶음별 체크리스트 (1권 5.4). groups: [{ legend, items: string[] }].
+ * 묶음마다 몇 개를 체크했는지 따로 셉니다. 체크 상태는 저장하지 않습니다.
+ */
+import './shared.css';
+import type { ChecklistGroup } from '../../data/checklists.ts';
+
+interface Props {
+	groups: ChecklistGroup[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const { groups, title = '체크리스트', hint = '상황에 맞는 쪽을 골라서, 하나씩 체크해보세요.', note } = Astro.props;
+---
+
+<div class="nv-widget not-content" data-checklist>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="ck-groups">
+			{
+				groups.map((g) => (
+					<fieldset class="ck-grp">
+						<legend>{g.legend}</legend>
+						{g.items.map((it) => (
+							<label class="ck-item">
+								<input type="checkbox" />
+								<span>{it}</span>
+							</label>
+						))}
+						<p class="w-mono ck-tally" aria-live="polite" data-tally />
+					</fieldset>
+				))
+			}
+		</div>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.ck-groups {
+		display: grid;
+		gap: 1rem;
+	}
+	.ck-grp {
+		margin: 0;
+		padding: 0.75rem 0.9rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.ck-grp legend {
+		padding: 0 0.35rem;
+		font-weight: 700;
+		font-size: 0.95rem;
+	}
+	.ck-item {
+		display: grid;
+		grid-template-columns: 1.25rem minmax(0, 1fr);
+		gap: 0.6rem;
+		align-items: start;
+		padding: 0.45rem 0;
+		font-size: 0.9rem;
+		line-height: 1.55;
+		cursor: pointer;
+	}
+	.ck-item + .ck-item {
+		border-top: 1px dashed var(--nv-line);
+	}
+	.ck-item input {
+		width: 1.1rem;
+		height: 1.1rem;
+		margin: 0.2rem 0 0;
+		accent-color: var(--sl-color-accent);
+	}
+	.ck-item:has(input:checked) span {
+		color: var(--sl-color-gray-3);
+	}
+	.ck-tally {
+		margin: 0.5rem 0 0;
+		font-size: 0.8rem;
+		color: var(--sl-color-accent);
+	}
+	.ck-tally:empty {
+		display: none;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		root.querySelectorAll<HTMLFieldSetElement>('.ck-grp').forEach((grp) => {
+			const boxes = [...grp.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+			const tally = grp.querySelector('[data-tally]')!;
+			const update = () => {
+				const n = boxes.filter((b) => b.checked).length;
+				tally.textContent = n === boxes.length ? '다 확인했어요.' : n ? `${boxes.length}개 중 ${n}개 확인` : '';
+			};
+			boxes.forEach((b) => b.addEventListener('change', update));
+		});
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-checklist]').forEach(setup);
+</script>

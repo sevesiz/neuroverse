@@ -8,7 +8,7 @@ hero:
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## 교재 두 권
+## 무엇을 읽을 수 있나요
 
 <CardGrid>
 	<Card title="1권 · AI 바로 알기 편" icon="open-book">
@@ -25,6 +25,20 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 		[목차 보기 →](/basics/)
 	</Card>
+	<Card title="활용 가이드 · 똑똑하게 쓰는 법" icon="rocket">
+		실전 · 근거 있는 것만
+
+		도구 고르기, 잘 시키는 법, 공부·글쓰기·자료조사에 쓰는 법. 연구와 공식 문서로 확인한 내용만 싣고, 글마다 확인한 날짜를 적습니다.
+
+		[가이드 보기 →](/guide/)
+	</Card>
+	<Card title="자료실 · 함께 모으는 자료" icon="document">
+		누구나 올릴 수 있음
+
+		좋은 강의, 용어집, 실습 자료를 모읍니다. 운영자가 정리한 **공식** 자료와 기여자가 올린 **기여 자료**를 구분해서 보여줍니다.
+
+		[자료실 보기 →](/library/)
+	</Card>
 </CardGrid>
 
 ## 어디서부터 읽을까요
@@ -32,8 +46,8 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 <CardGrid>
 	<LinkCard title="AI가 처음이라면" description="1권 1.1 · AI가 다 해주는데, 왜 공부해야 해요?" href="/clear/why-learn/" />
 	<LinkCard title="ChatGPT 원리가 궁금하다면" description="2권 3.1 · LLM이 하는 일은 딱 하나 — 다음 말 맞히기" href="/basics/next-token/" />
-	<LinkCard title="AI 답을 믿어도 될지 모르겠다면" description="1권 2.2 · AI의 답을 받아들이기 전에 확인할 것" href="/clear/check-answers/" />
-	<LinkCard title="같은 질문에 매번 답이 다르다면" description="2권 3.3 · 같은 질문인데 왜 매번 답이 다를까" href="/basics/temperature/" />
+	<LinkCard title="AI로 공부하고 있다면" description="활용 가이드 4.1 · 공부할 때는 답 말고 힌트를 받으세요" href="/guide/situations/study/" />
+	<LinkCard title="프롬프트 꿀팁이 진짜인지 궁금하다면" description="활용 가이드 2.1 · 효과가 확인된 네 가지" href="/guide/prompting/what-works/" />
 </CardGrid>
 
 ## 교재도, 실험도, 실습 코드도 Pull Request로 만듭니다

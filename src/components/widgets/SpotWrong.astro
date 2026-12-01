@@ -1,0 +1,155 @@
+---
+/**
+ * 세 문장 중 틀린 문장 찾기 (1권 1.1).
+ * rounds: [{ q, a: string[], wrong: 틀린 문장 번호, why, link? }]. 한 번 고르면 정답이 표시되고 "다음 문제"로 넘어갑니다.
+ */
+import './shared.css';
+import type { SpotRound } from '../../data/spot-wrong.ts';
+
+interface Props {
+	rounds: SpotRound[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	rounds,
+	title = '실험 · 틀린 문장 찾기',
+	hint = 'AI가 한 대답이에요. 세 문장 중 하나가 틀렸어요. 틀렸다고 생각하는 문장을 눌러보세요.',
+	note,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-spot-wrong data-rounds={JSON.stringify(rounds)}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<p class="sw-q"><span class="sw-who">질문</span><span data-q></span></p>
+		<div class="sw-ans" role="group" aria-label="AI의 대답 (틀린 문장 고르기)" data-ans></div>
+		<p class="w-readout sw-reveal" aria-live="polite" data-reveal></p>
+		<div class="w-ctl sw-ctl">
+			<button type="button" class="nv-btn nv-btn--small" data-next>다음 문제</button>
+			<span class="w-mono sw-pos" data-pos></span>
+		</div>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.sw-q {
+		margin: 0 0 0.6rem;
+		padding: 0.6rem 0.8rem;
+		border-radius: 8px;
+		background: var(--sl-color-gray-6);
+		font-size: 0.95rem;
+		font-weight: 600;
+	}
+	.sw-who {
+		display: block;
+		font-family: var(--sl-font-mono);
+		font-size: 0.7rem;
+		font-weight: 400;
+		color: var(--sl-color-accent);
+	}
+	.sw-ans {
+		display: grid;
+		gap: 0.4rem;
+	}
+	.sw-ans button {
+		width: 100%;
+		padding: 0.6rem 0.8rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9rem;
+		line-height: 1.6;
+		text-align: left;
+		cursor: pointer;
+	}
+	.sw-ans button:hover:not(:disabled) {
+		border-color: var(--sl-color-accent);
+	}
+	.sw-ans button:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.sw-ans button:disabled {
+		cursor: default;
+	}
+	.sw-ans button.is-wrong {
+		border-color: var(--sl-color-red);
+		background: var(--sl-color-red-low);
+	}
+	.sw-ans button.is-wrong::before {
+		content: '✗ ';
+		font-weight: 700;
+		color: var(--sl-color-red);
+	}
+	.sw-ans button.is-miss {
+		border-style: dashed;
+		border-color: var(--sl-color-gray-3);
+	}
+	.sw-reveal {
+		white-space: normal;
+	}
+	.sw-ctl {
+		align-items: center;
+		margin-top: 1rem;
+	}
+	.sw-pos {
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+</style>
+
+<script>
+	type Round = { q: string; a: string[]; wrong: number; why: string; link?: { href: string; label: string } };
+
+	function setup(root: HTMLElement) {
+		const rounds: Round[] = JSON.parse(root.dataset.rounds!);
+		const ans = root.querySelector('[data-ans]')!;
+		const reveal = root.querySelector('[data-reveal]')!;
+		let cur = 0;
+
+		function show() {
+			const r = rounds[cur];
+			root.querySelector('[data-q]')!.textContent = r.q;
+			root.querySelector('[data-pos]')!.textContent = `${cur + 1} / ${rounds.length}`;
+			reveal.replaceChildren();
+			const btns = r.a.map((text, i) => {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.textContent = text;
+				b.addEventListener('click', () => {
+					btns.forEach((o) => (o.disabled = true));
+					btns[r.wrong].classList.add('is-wrong');
+					btns[r.wrong].setAttribute('aria-label', `틀린 문장: ${r.a[r.wrong]}`);
+					const hit = i === r.wrong;
+					if (!hit) b.classList.add('is-miss');
+					const head = document.createElement('b');
+					head.className = hit ? 'w-ok' : 'w-bad';
+					head.textContent = hit ? '맞아요.' : '그 문장은 맞는 말이에요. 틀린 건 표시된 문장이에요.';
+					reveal.replaceChildren(head, ` ${r.why} `);
+					if (r.link) {
+						const a = document.createElement('a');
+						a.href = r.link.href;
+						a.textContent = `자세히: ${r.link.label}`;
+						reveal.append(a);
+					}
+				});
+				return b;
+			});
+			ans.replaceChildren(...btns);
+		}
+
+		root.querySelector('[data-next]')!.addEventListener('click', () => {
+			cur = (cur + 1) % rounds.length;
+			show();
+		});
+		show();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-spot-wrong]').forEach(setup);
+</script>

@@ -1,0 +1,146 @@
+---
+/**
+ * 층 쌓기 — 숨은 뉴런 수에 따라 경계가 어떻게 바뀌나 (2권 2.4).
+ * 안쪽 원 / 바깥 고리 점 200개를 그 자리에서 400번 학습합니다(Adam, 학습률 0.05).
+ * 결과: 뉴런 1개(층 없음) 52%, 중간에 2개 87%, 3개 이상 100%.
+ * options: 고를 수 있는 숨은 뉴런 수 (0 = 층 없음)
+ */
+import './shared.css';
+
+interface Props {
+	options?: number[];
+	title?: string;
+	hint?: string;
+}
+const {
+	options = [0, 2, 3, 8],
+	title = '실험 · 뉴런을 몇 개 둘까',
+	hint = '안쪽 점(●)과 바깥쪽 점(○)을 나누는 문제예요. 중간에 뉴런을 몇 개 둘지 고르면, 그 자리에서 학습해서 경계를 그려요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-layer-stack>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="숨은 뉴런 수">
+			{
+				options.map((h, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-h={h} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{h === 0 ? '뉴런 1개 (층 없음)' : `중간에 ${h}개`}
+					</button>
+				))
+			}
+		</div>
+		<canvas
+			class="ls-canvas"
+			width="480"
+			height="480"
+			data-canvas
+			role="img"
+			aria-label="안쪽 점과 바깥쪽 점, 그리고 모델이 안쪽이라고 판단한 영역(색칠된 부분)"></canvas>
+		<p class="w-score" aria-live="polite"><b data-acc>–</b> 맞힘 <span class="ls-sub" data-prog></span></p>
+	</div>
+</div>
+
+<style is:global>
+	.ls-canvas {
+		display: block;
+		width: 100%;
+		max-width: 22rem;
+		height: auto;
+		aspect-ratio: 1;
+		margin: 0 auto;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.ls-sub {
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+</style>
+
+<script>
+	import { accuracy, circles, makeAdam, makeNet, probInner, trainStep, type Net } from './lib/tiny-mlp';
+
+	const STEPS = 400;
+	const PER_FRAME = 8;
+	const GRID = 48;
+	const points = circles(200, 7, 0.08);
+
+	function setup(root: HTMLElement) {
+		const canvas = root.querySelector<HTMLCanvasElement>('[data-canvas]')!;
+		const ctx = canvas.getContext('2d')!;
+		const accEl = root.querySelector<HTMLElement>('[data-acc]')!;
+		const progEl = root.querySelector<HTMLElement>('[data-prog]')!;
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-h]')];
+		const toPx = (v: number) => ((v + 1.1) / 2.2) * canvas.width;
+		let frame = 0;
+		let net: Net | null = null;
+
+		function draw() {
+			if (!net) return;
+			const css = getComputedStyle(root);
+			const accent = css.getPropertyValue('--sl-color-accent').trim() || '#3563c9';
+			const ink = css.getPropertyValue('--sl-color-white').trim() || '#1f2733';
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			const cell = canvas.width / GRID;
+			ctx.fillStyle = accent;
+			for (let i = 0; i < GRID; i++) {
+				for (let j = 0; j < GRID; j++) {
+					const x = -1.1 + (2.2 * (i + 0.5)) / GRID;
+					const y = 1.1 - (2.2 * (j + 0.5)) / GRID;
+					ctx.globalAlpha = 0.28 * probInner(net, x, y);
+					ctx.fillRect(i * cell, j * cell, cell + 0.5, cell + 0.5);
+				}
+			}
+			ctx.globalAlpha = 1;
+			for (const p of points) {
+				ctx.beginPath();
+				ctx.arc(toPx(p.x), canvas.height - toPx(p.y), 4.5, 0, Math.PI * 2);
+				if (p.label === 0) {
+					ctx.fillStyle = accent;
+					ctx.fill();
+				} else {
+					ctx.strokeStyle = ink;
+					ctx.lineWidth = 1.5;
+					ctx.stroke();
+				}
+			}
+			accEl.textContent = `${Math.round(accuracy(net, points) * 100)}%`;
+		}
+
+		function run(hidden: number) {
+			cancelAnimationFrame(frame);
+			const n = makeNet(hidden, 1);
+			net = n;
+			const opt = makeAdam(0.05);
+			let done = 0;
+			if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				for (; done < STEPS; done++) trainStep(n, opt, points);
+				progEl.textContent = `· 학습 ${STEPS}번 끝`;
+				draw();
+				return;
+			}
+			const tick = () => {
+				for (let k = 0; k < PER_FRAME && done < STEPS; k++, done++) trainStep(n, opt, points);
+				progEl.textContent = done < STEPS ? `· 학습 중 ${done} / ${STEPS}` : `· 학습 ${STEPS}번 끝`;
+				draw();
+				if (done < STEPS) frame = requestAnimationFrame(tick);
+			};
+			tick();
+		}
+
+		for (const b of btns) {
+			b.addEventListener('click', () => {
+				btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				run(Number(b.dataset.h));
+			});
+		}
+		// 밝은/어두운 모드를 바꾸면 색을 다시 칠합니다.
+		new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+		run(Number(btns[0]?.dataset.h ?? 0));
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-layer-stack]').forEach(setup);
+</script>

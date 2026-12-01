@@ -1,0 +1,173 @@
+---
+/**
+ * 채팅봇이 만들어지는 세 단계 비교 (2권 3.6).
+ * 같은 질문에 1단계(사전학습만) / 2단계(지시 따르기 학습) 답을 보여주고,
+ * 3단계에서는 두 답 중 더 나은 쪽을 직접 골라보게 합니다. 내용은 이 장 전용이라 컴포넌트 안에 둡니다.
+ */
+import './shared.css';
+
+const question = '김치찌개 맛있게 끓이는 법 알려줘';
+const stage1 = `김치찌개 맛있게 끓이는 법 알려줘
+된장찌개 맛있게 끓이는 법 알려줘
+부대찌개 맛있게 끓이는 법 알려줘
+자취생 간단 요리 모음 | 조회수 1.2만`;
+const stage2 = `1. 잘 익은 김치와 돼지고기를 냄비에 볶아요.
+2. 물을 붓고 끓으면 두부와 파를 넣어요.
+3. 간을 보고 고춧가루로 맛을 맞춰요.`;
+const pairs: [string, string][] = [
+	[
+		'김치랑 고기 넣고 끓이면 돼.',
+		'잘 익은 김치를 돼지고기와 먼저 볶은 뒤 물을 넣고 끓이면 깊은 맛이 나요. 마지막에 두부와 파를 넣어보세요.',
+	],
+	[
+		'김치찌개는 한국의 대표 음식으로, 역사는 조선 시대까지 거슬러 올라가며 지역마다 다양한 변형이 존재합니다. 그 기원에 대해서는…',
+		'핵심은 신 김치예요. 너무 안 익은 김치라면 식초를 아주 조금 넣으면 비슷한 맛이 나요.',
+	],
+];
+const tabs = ['1단계: 사전학습만', '2단계: 지시 따르기 학습', '3단계: 사람이 고른 답 반영'];
+---
+
+<div class="nv-widget not-content" data-chatbot-stages>
+	<div class="nv-widget__bar"><span>실험 · 단계마다 달라지는 답</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">같은 질문에 학습 단계마다 어떻게 답하는지 단계를 눌러 비교해보세요.</p>
+		<div class="w-ctl" role="group" aria-label="학습 단계">
+			{
+				tabs.map((t, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-tab={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{t}
+					</button>
+				))
+			}
+		</div>
+		<p class="cs-q"><span class="cs-who">질문</span> {question}</p>
+		<div aria-live="polite">
+			<div data-panel="0">
+				<pre class="cs-ans">{stage1}</pre>
+				<p class="cs-why">질문에 답하지 않고, 인터넷 글의 다음에 올 법한 내용을 이어 써요. 질문 목록이 이어지는 웹페이지처럼요.</p>
+			</div>
+			<div data-panel="1" hidden>
+				<pre class="cs-ans">{stage2}</pre>
+				<p class="cs-why">질문과 좋은 대답 예시로 더 학습해서, 이제 질문에 대답하는 모양으로 글을 이어 써요.</p>
+			</div>
+			<div data-panel="2" hidden>
+				<p class="cs-why">두 답 중 더 좋은 쪽을 골라보세요. 사람들이 이런 선택을 아주 많이 해요.</p>
+				{
+					pairs.map((pair, i) => (
+						<div class="cs-pair" role="group" aria-label={`${i + 1}번째 두 답`} data-pair>
+							{pair.map((text) => (
+								<button type="button" class="cs-opt" aria-pressed="false">
+									{text}
+								</button>
+							))}
+						</div>
+					))
+				}
+				<p class="cs-why" data-pick-read></p>
+			</div>
+		</div>
+		<p class="nv-note">답은 설명을 위해 직접 쓴 예시예요. 실제 모델의 출력이 아니에요.</p>
+	</div>
+</div>
+
+<style is:global>
+	.cs-q {
+		margin: 0 0 0.75rem;
+		font-weight: 500;
+	}
+	.cs-who {
+		display: inline-block;
+		margin-right: 0.4rem;
+		padding: 0.05rem 0.45rem;
+		border-radius: 4px;
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+	}
+	.cs-ans {
+		margin: 0;
+		padding: 0.8rem 0.9rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+		background: transparent;
+		font-family: var(--sl-font);
+		font-size: 0.9rem;
+		line-height: 1.7;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.cs-why {
+		margin: 0.75rem 0 0;
+		font-size: 0.875rem;
+		color: var(--sl-color-gray-2);
+	}
+	.cs-why:empty {
+		display: none;
+	}
+	.cs-pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+	}
+	.cs-opt {
+		padding: 0.7rem 0.8rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 6px;
+		background: var(--nv-paper);
+		color: var(--sl-color-white);
+		font: inherit;
+		font-size: 0.875rem;
+		line-height: 1.6;
+		text-align: left;
+		cursor: pointer;
+	}
+	.cs-opt:hover {
+		border-color: var(--sl-color-accent);
+	}
+	.cs-opt:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.cs-opt[aria-pressed='true'] {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent-low);
+	}
+	.cs-opt[aria-pressed='true']::before {
+		content: '✓ 골랐어요 · ';
+		font-weight: 700;
+		color: var(--sl-color-accent);
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+		const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+		for (const t of tabs) {
+			t.addEventListener('click', () => {
+				tabs.forEach((o) => o.setAttribute('aria-pressed', String(o === t)));
+				panels.forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+			});
+		}
+
+		const read = root.querySelector<HTMLElement>('[data-pick-read]')!;
+		const pairs = [...root.querySelectorAll<HTMLElement>('[data-pair]')];
+		for (const pair of pairs) {
+			const opts = [...pair.querySelectorAll<HTMLButtonElement>('.cs-opt')];
+			for (const o of opts) {
+				o.addEventListener('click', () => {
+					opts.forEach((x) => x.setAttribute('aria-pressed', String(x === o)));
+					const picked = pairs.filter((p) => p.querySelector('[aria-pressed="true"]')).length;
+					read.textContent =
+						picked < pairs.length
+							? '좋아요. 다른 쌍도 골라보세요.'
+							: '이런 선택이 수없이 모이면, 모델은 "사람들이 더 좋다고 고르는 답"의 특징을 배워요. 구체적이고, 묻는 것에 맞고, 쓸데없이 길지 않은 답 쪽으로 조금씩 조정돼요.';
+				});
+			}
+		}
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-chatbot-stages]').forEach(setup);
+</script>

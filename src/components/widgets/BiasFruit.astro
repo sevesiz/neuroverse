@@ -1,0 +1,138 @@
+---
+/**
+ * 치우친 데이터로 배운 사과 판별기 (2권 6장 "편향").
+ * mixes: 학습 데이터 속 초록 사과 비율(g, %)별로 실제 학습시킨 가중치 w = [빨간색, 사과 모양], 편향 b.
+ * 판정: w0·빨강 + w1·모양 + b > 0 이면 "사과".
+ * "사과 모양" 단서는 사과의 shapeApple(75%), 다른 과일의 shapeOther(25%)에서만 보인다고 가정하고 비율을 계산합니다.
+ */
+import './shared.css';
+
+interface Mix {
+	g: number;
+	w: [number, number];
+	b: number;
+}
+interface Props {
+	mixes: Mix[];
+	shapeApple?: number;
+	shapeOther?: number;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	mixes,
+	shapeApple = 0.75,
+	shapeOther = 0.25,
+	title = '실험 · 치우친 사진으로 배운 모델',
+	hint = '사과를 알아보는 모델을 학습시켜요. 학습용 사과 사진 중 초록 사과가 얼마나 섞여 있었는지 골라보세요.',
+	note = '"사과 모양" 단서는 사진에 따라 틀릴 수 있다고 가정했어요(사과의 75%, 다른 과일의 25%에서 "사과 모양"으로 보임). 가중치는 이 가정으로 실제로 학습시킨 값이에요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-bias-fruit data-mixes={JSON.stringify(mixes)} data-pa={shapeApple} data-po={shapeOther}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="학습 데이터 속 초록 사과 비율">
+			{
+				mixes.map((m, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-mix={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						초록 사과 {m.g}%
+					</button>
+				))
+			}
+		</div>
+		<p class="bf-label">모델이 배운 가중치</p>
+		<div class="bf-rows">
+			{
+				['빨간색이다', '사과 모양이다'].map((name, i) => (
+					<p class="bf-row">
+						<span>{name}</span>
+						<span class="w-meter" aria-hidden="true">
+							<span data-w={i} />
+						</span>
+						<span class="w-mono" data-wv={i} />
+					</p>
+				))
+			}
+		</div>
+		<p class="bf-label">처음 보는 과일로 시험</p>
+		<ul class="w-list bf-res" aria-live="polite">
+			<li><span>빨간 사과를 사과라고 함</span><b class="w-mono" data-r="redApple"></b></li>
+			<li><span>초록 사과를 사과라고 함</span><b class="w-mono" data-r="greenApple"></b></li>
+			<li><span>빨간 토마토를 사과라고 착각</span><b class="w-mono" data-r="tomato"></b></li>
+		</ul>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<style is:global>
+	.bf-label {
+		margin: 1rem 0 0.5rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	.bf-rows {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.bf-row {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr) 2.5rem;
+		gap: 0.75rem;
+		align-items: center;
+		margin: 0;
+		font-size: 0.85rem;
+	}
+	.bf-row .w-mono {
+		text-align: right;
+	}
+	.bf-res li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.45rem 0;
+		border-bottom: 1px solid var(--nv-line);
+		font-size: 0.9rem;
+	}
+	.bf-res b {
+		color: var(--sl-color-accent);
+	}
+</style>
+
+<script>
+	type Mix = { g: number; w: [number, number]; b: number };
+	const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+	function setup(root: HTMLElement) {
+		const mixes: Mix[] = JSON.parse(root.dataset.mixes || '[]');
+		const pApple = Number(root.dataset.pa);
+		const pOther = Number(root.dataset.po);
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-mix]')];
+
+		function show(m: Mix) {
+			const saysApple = (red: number, shape: number) => m.w[0] * red + m.w[1] * shape + m.b > 0;
+			// "사과 모양"으로 보일 확률 pShape 를 반영한 "사과라고 할" 비율
+			const rate = (red: number, pShape: number) => pShape * Number(saysApple(red, 1)) + (1 - pShape) * Number(saysApple(red, 0));
+			m.w.forEach((v, i) => {
+				root.querySelector<HTMLElement>(`[data-w="${i}"]`)!.style.width = `${Math.min(1, v / 10) * 100}%`;
+				root.querySelector(`[data-wv="${i}"]`)!.textContent = v.toFixed(1);
+			});
+			root.querySelector('[data-r="redApple"]')!.textContent = pct(rate(1, pApple));
+			root.querySelector('[data-r="greenApple"]')!.textContent = pct(rate(0, pApple));
+			root.querySelector('[data-r="tomato"]')!.textContent = pct(rate(1, pOther));
+		}
+
+		btns.forEach((b, i) =>
+			b.addEventListener('click', () => {
+				btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				show(mixes[i]);
+			}),
+		);
+		if (mixes.length) show(mixes[0]);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-bias-fruit]').forEach(setup);
+</script>

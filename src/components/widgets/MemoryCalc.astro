@@ -1,0 +1,153 @@
+---
+/**
+ * 모델을 돌리는 데 필요한 메모리 계산 (2권 5.1).
+ * 필요한 메모리(GB) ≈ 가중치 개수(10억 단위) × 숫자 하나의 바이트 수. 그래픽카드 메모리보다 작아야 "들어가요".
+ * sizes: 가중치 개수(10억 단위) 선택지, gpus: 비교할 그래픽카드 메모리(GB).
+ */
+import './shared.css';
+
+interface Props {
+	sizes?: number[];
+	gpus?: number[];
+	startSize?: number;
+	title?: string;
+	hint?: string;
+}
+const {
+	sizes = [3, 8, 32, 70, 400, 1000],
+	gpus = [8, 16, 24, 32],
+	startSize = 8,
+	title = '실험 · 내 그래픽카드에 들어갈까',
+	hint = '모델 크기(가중치 개수)와 숫자 하나를 저장하는 정밀도를 골라보세요.',
+} = Astro.props;
+const precisions: [number, string][] = [
+	[2, '16비트 (2바이트)'],
+	[1, '8비트 (1바이트)'],
+	[0.5, '4비트 (0.5바이트)'],
+];
+/** 10억 단위 숫자를 "80억", "1조" 같은 한국어로. */
+const sizeLabel = (b: number) => (b >= 1000 ? `${b / 1000}조` : `${b * 10}억`);
+---
+
+<div class="nv-widget not-content" data-memory-calc data-gpus={JSON.stringify(gpus)} data-size={startSize}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<p class="mc-label">모델 크기 (가중치 개수)</p>
+		<div class="w-ctl" role="group" aria-label="모델 크기">
+			{
+				sizes.map((s) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-size-btn={s} data-label={sizeLabel(s)} aria-pressed={s === startSize ? 'true' : 'false'}>
+						{sizeLabel(s)}
+					</button>
+				))
+			}
+		</div>
+		<p class="mc-label">숫자 하나의 정밀도</p>
+		<div class="w-ctl" role="group" aria-label="정밀도">
+			{
+				precisions.map(([b, label], i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-bytes={b} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{label}
+					</button>
+				))
+			}
+		</div>
+		<p class="mc-calc" aria-live="polite">
+			<span data-calc-a></span> 개 × <span data-calc-b></span>바이트 = 가중치만 약 <b data-calc-total></b>
+		</p>
+		<ul class="w-list mc-gpus">
+			{
+				gpus.map((g) => (
+					<li data-gpu={g}>
+						<span>그래픽카드 메모리 {g}GB</span>
+						<span class="mc-fit" data-fit={g} />
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</div>
+
+<style is:global>
+	.mc-label {
+		margin: 0 0 0.5rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	.mc-calc {
+		margin: 0.5rem 0 1rem;
+		padding: 0.75rem 0.9rem;
+		border: 1px dashed var(--nv-line);
+		border-radius: 6px;
+		font-size: 0.95rem;
+	}
+	.mc-calc b {
+		font-family: var(--sl-font-mono);
+		font-size: 1.2rem;
+		color: var(--sl-color-accent);
+	}
+	.mc-gpus {
+		display: grid;
+		gap: 0.35rem;
+	}
+	.mc-gpus li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--nv-line);
+		border-left: 4px solid var(--sl-color-red);
+		border-radius: 6px;
+		font-size: 0.875rem;
+	}
+	.mc-gpus li.is-ok {
+		border-left-color: var(--sl-color-green);
+	}
+	.mc-fit {
+		color: var(--sl-color-red);
+	}
+	.mc-gpus li.is-ok .mc-fit {
+		color: var(--sl-color-green);
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const gpus: number[] = JSON.parse(root.dataset.gpus || '[]');
+		const sizeBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-size-btn]')];
+		const byteBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-bytes]')];
+		let size = Number(root.dataset.size);
+		let bytes = 2;
+
+		function update() {
+			const gb = size * bytes;
+			const label = sizeBtns.find((b) => Number(b.dataset.sizeBtn) === size)?.dataset.label ?? '';
+			root.querySelector('[data-calc-a]')!.textContent = label;
+			root.querySelector('[data-calc-b]')!.textContent = String(bytes);
+			root.querySelector('[data-calc-total]')!.textContent = gb >= 1000 ? `${(gb / 1000).toFixed(1)}TB` : `${gb}GB`;
+			for (const g of gpus) {
+				const fits = gb < g;
+				root.querySelector(`[data-gpu="${g}"]`)!.classList.toggle('is-ok', fits);
+				root.querySelector(`[data-fit="${g}"]`)!.textContent = fits ? '✓ 들어가요' : `✗ 안 들어가요 (${Math.ceil(gb / g)}장 필요)`;
+			}
+		}
+
+		const bind = (btns: HTMLButtonElement[], read: (b: HTMLButtonElement) => void) => {
+			for (const b of btns) {
+				b.addEventListener('click', () => {
+					btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+					read(b);
+					update();
+				});
+			}
+		};
+		bind(sizeBtns, (b) => (size = Number(b.dataset.sizeBtn)));
+		bind(byteBtns, (b) => (bytes = Number(b.dataset.bytes)));
+		update();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-memory-calc]').forEach(setup);
+</script>

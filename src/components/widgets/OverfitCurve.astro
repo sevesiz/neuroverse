@@ -1,0 +1,176 @@
+---
+/**
+ * 과적합 — 다항식 곡선 맞추기 (2권 2.5).
+ * train(연습 문제 ●)에 최소제곱 다항식을 맞추고, 실제 흐름 0.8·sin(2.2x) 위의 새 문제(○) 20개로 오차(RMSE)를 잽니다.
+ * 기본 데이터: 구불구불함 3 → 연습 0.13 / 새 0.05, 7 → 연습 0.00 / 새 0.36.
+ * train: [[x, y], ...]  (x 는 −1 ~ 1)
+ */
+import './shared.css';
+
+interface Props {
+	train: [number, number][];
+	maxDegree?: number;
+	title?: string;
+	hint?: string;
+}
+const {
+	train,
+	maxDegree = 7,
+	title = '실험 · 연습 문제만 보고 곡선 그리기',
+	hint = '●은 연습 문제, ○는 처음 보는 새 문제예요. 모델은 ●만 보고 곡선을 그려요. 곡선이 얼마나 구불구불해질 수 있는지 바꿔보세요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-overfit data-train={JSON.stringify(train)}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<svg viewBox="0 0 600 300" class="w-svg of-plot" role="img" aria-label="연습 문제 점, 새 문제 점, 모델이 그린 곡선">
+			<line x1="0" x2="600" y1="150" y2="150" class="of-axis"></line>
+			<path class="of-fit" data-fit></path>
+			<g data-test></g>
+			<g data-train-dots></g>
+		</svg>
+		<label class="w-slider">
+			<span>구불구불함</span>
+			<output data-deg-out>1</output>
+			<input type="range" min="1" max={maxDegree} step="1" value="1" data-deg />
+		</label>
+		<div class="of-errs" aria-live="polite">
+			<p class="of-row">
+				<span>연습 문제(●) 오차</span><span class="w-meter" aria-hidden="true"><span data-bar="train"></span></span><span
+					class="w-mono"
+					data-err="train"></span>
+			</p>
+			<p class="of-row">
+				<span>새 문제(○) 오차</span><span class="w-meter of-test" aria-hidden="true"><span data-bar="test"></span></span><span
+					class="w-mono"
+					data-err="test"></span>
+			</p>
+		</div>
+	</div>
+</div>
+
+<style is:global>
+	.of-axis {
+		stroke: var(--nv-line);
+		stroke-dasharray: 4 4;
+	}
+	.of-fit {
+		fill: none;
+		stroke: var(--sl-color-accent);
+		stroke-width: 3;
+	}
+	.of-tr {
+		fill: var(--sl-color-white);
+	}
+	.of-te {
+		fill: var(--nv-paper);
+		stroke: var(--sl-color-gray-3);
+		stroke-width: 2;
+	}
+	.of-errs {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.of-row {
+		display: grid;
+		grid-template-columns: 8.5rem minmax(0, 1fr) 2.5rem;
+		gap: 0.75rem;
+		align-items: center;
+		margin: 0;
+		font-size: 0.85rem;
+	}
+	.of-row .w-mono {
+		text-align: right;
+	}
+	.of-test > span {
+		background: var(--sl-color-orange);
+	}
+	@media (max-width: 30rem) {
+		.of-row {
+			grid-template-columns: 7rem minmax(0, 1fr) 2.25rem;
+			gap: 0.5rem;
+			font-size: 0.8rem;
+		}
+	}
+</style>
+
+<script>
+	type Pt = [number, number];
+	const truth = (x: number) => Math.sin(2.2 * x) * 0.8;
+	const testPts: Pt[] = Array.from({ length: 20 }, (_, n) => {
+		const x = -0.95 + (1.9 * (n + 0.5)) / 20;
+		return [x, truth(x)];
+	});
+	const sx = (x: number) => ((x + 1.05) / 2.1) * 600;
+	const sy = (y: number) => 150 - y * 70;
+	const SVG = 'http://www.w3.org/2000/svg';
+
+	/** 최소제곱 다항식 계수 (정규방정식을 가우스-조던 소거로 풉니다). */
+	function polyfit(pts: Pt[], deg: number): number[] {
+		const n = deg + 1;
+		const A = Array.from({ length: n }, () => Array(n + 1).fill(0));
+		for (const [x, y] of pts) {
+			const p = Array.from({ length: n }, (_, k) => x ** k);
+			for (let i = 0; i < n; i++) {
+				for (let j = 0; j < n; j++) A[i][j] += p[i] * p[j];
+				A[i][n] += p[i] * y;
+			}
+		}
+		for (let c = 0; c < n; c++) {
+			let best = c;
+			for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[best][c])) best = r;
+			[A[c], A[best]] = [A[best], A[c]];
+			for (let r = 0; r < n; r++) {
+				if (r === c) continue;
+				const k = A[r][c] / A[c][c];
+				for (let j = c; j <= n; j++) A[r][j] -= k * A[c][j];
+			}
+		}
+		return A.map((row, i) => row[n] / row[i]);
+	}
+	const evalPoly = (c: number[], x: number) => c.reduce((s, v, k) => s + v * x ** k, 0);
+	const rmse = (c: number[], pts: Pt[]) => Math.sqrt(pts.reduce((s, [x, y]) => s + (evalPoly(c, x) - y) ** 2, 0) / pts.length);
+
+	function setup(root: HTMLElement) {
+		const train: Pt[] = JSON.parse(root.dataset.train || '[]');
+		const degInput = root.querySelector<HTMLInputElement>('[data-deg]')!;
+
+		const dot = (group: string, cls: string, [x, y]: Pt) => {
+			const c = document.createElementNS(SVG, 'circle');
+			c.setAttribute('class', cls);
+			c.setAttribute('r', '6');
+			c.setAttribute('cx', String(sx(x)));
+			c.setAttribute('cy', String(sy(y)));
+			root.querySelector(group)!.appendChild(c);
+		};
+		testPts.forEach((p) => dot('[data-test]', 'of-te', p));
+		train.forEach((p) => dot('[data-train-dots]', 'of-tr', p));
+
+		function update() {
+			const deg = Number(degInput.value);
+			root.querySelector('[data-deg-out]')!.textContent = String(deg);
+			const c = polyfit(train, deg);
+			let d = '';
+			for (let i = 0; i <= 240; i++) {
+				const x = -1.02 + (2.04 * i) / 240;
+				const y = Math.max(-2.1, Math.min(2.1, evalPoly(c, x)));
+				d += `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`;
+			}
+			root.querySelector('[data-fit]')!.setAttribute('d', d);
+			for (const [key, pts] of [
+				['train', train],
+				['test', testPts],
+			] as const) {
+				const e = rmse(c, pts);
+				root.querySelector(`[data-err="${key}"]`)!.textContent = e.toFixed(2);
+				root.querySelector<HTMLElement>(`[data-bar="${key}"]`)!.style.width = `${Math.min(1, e / 0.4) * 100}%`;
+			}
+		}
+		degInput.addEventListener('input', update);
+		update();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-overfit]').forEach(setup);
+</script>

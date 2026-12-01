@@ -1,0 +1,137 @@
+---
+/**
+ * 한 단계씩 진행하는 흐름 (2권 4.3 도구 호출). 다른 "단계별로 보기"에도 쓸 수 있습니다.
+ * steps: [{ who: 말하는 쪽, text: 화면에 찍힐 글(고정폭), why: 설명 }]. "다음"을 누를 때마다 한 단계씩 드러납니다.
+ */
+import './shared.css';
+
+interface Step {
+	who: string;
+	text: string;
+	why: string;
+}
+interface Props {
+	steps: Step[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	steps,
+	title = '실험 · 한 단계씩 보기',
+	hint = '"다음"을 눌러 한 단계씩 진행해보세요.',
+	note,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-step-flow data-n={steps.length}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<ol class="w-list ts-flow" aria-live="polite">
+			{
+				steps.map((s, i) => (
+					<li class="ts-step" data-s={i} hidden={i !== 0}>
+						<span class="ts-who">{s.who}</span>
+						<code class="ts-txt">{s.text}</code>
+						<p class="ts-why">{s.why}</p>
+					</li>
+				))
+			}
+		</ol>
+		<div class="w-ctl ts-ctl">
+			<button type="button" class="nv-btn nv-btn--small" data-next>다음</button>
+			<button type="button" class="nv-btn nv-btn--small" data-reset>처음부터</button>
+			<span class="w-mono ts-pos" data-pos>1 / {steps.length}</span>
+		</div>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.ts-flow {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.ts-step {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		gap: 0.3rem 0.75rem;
+		padding: 0.7rem 0.8rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+		opacity: 0.6;
+	}
+	.ts-step.is-current {
+		border-color: var(--sl-color-accent);
+		opacity: 1;
+	}
+	.ts-who {
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-accent);
+	}
+	.ts-txt {
+		font-family: var(--sl-font-mono);
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+		background: none;
+		padding: 0;
+	}
+	.ts-why {
+		grid-column: 2;
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--sl-color-gray-2);
+	}
+	.ts-step:not(.is-current) .ts-why {
+		display: none;
+	}
+	.ts-ctl {
+		align-items: center;
+		margin-top: 1rem;
+	}
+	.ts-pos {
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (max-width: 30rem) {
+		.ts-step {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.ts-why {
+			grid-column: 1;
+		}
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const n = Number(root.dataset.n);
+		const items = [...root.querySelectorAll<HTMLElement>('[data-s]')];
+		const nextBtn = root.querySelector<HTMLButtonElement>('[data-next]')!;
+		let cur = 0;
+
+		function render() {
+			items.forEach((li, i) => {
+				li.hidden = i > cur;
+				li.classList.toggle('is-current', i === cur);
+			});
+			root.querySelector('[data-pos]')!.textContent = `${cur + 1} / ${n}`;
+			nextBtn.setAttribute('aria-disabled', String(cur >= n - 1));
+		}
+
+		nextBtn.addEventListener('click', () => {
+			if (cur < n - 1) cur++;
+			render();
+		});
+		root.querySelector('[data-reset]')!.addEventListener('click', () => {
+			cur = 0;
+			render();
+			nextBtn.focus();
+		});
+		render();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-step-flow]').forEach(setup);
+</script>

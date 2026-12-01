@@ -1,0 +1,104 @@
+---
+/**
+ * 토큰으로 나눠 보기 (2권 3.2).
+ * examples: [{ text, pieces }]. pieces 의 "␣"는 띄어쓰기, null 은 "글자 하나의 일부" 조각.
+ * 미리 나눠 둔 결과를 보여주는 위젯입니다 (토크나이저를 브라우저에서 돌리지 않습니다).
+ */
+import './shared.css';
+import { tokenExamples } from '../../data/token-examples';
+
+interface Props {
+	examples?: { text: string; pieces: (string | null)[] }[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	examples = tokenExamples,
+	title = '실험 · 모델이 보는 조각',
+	hint = '문장을 눌러보세요. 모델이 실제로 보는 조각(토큰)으로 나눠서 보여줘요.',
+	note = '␣는 띄어쓰기예요. OpenAI가 공개한 토크나이저(o200k_base)로 실제로 나눈 결과이고, 모델마다 토크나이저가 달라서 다른 모델은 다르게 나눌 수 있어요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-token-view>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="예문">
+			{
+				examples.map((ex, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{ex.text}
+					</button>
+				))
+			}
+		</div>
+		<div aria-live="polite">
+			{
+				examples.map((ex, i) => (
+					<div class="tv-out" data-out={i} hidden={i !== 0}>
+						<p class="tv-pieces">
+							{ex.pieces.map((p) =>
+								p === null ? (
+									<span class="tv-piece tv-piece--part" title="글자 하나의 일부">
+										(조각)
+									</span>
+								) : (
+									<span class="tv-piece">{p}</span>
+								),
+							)}
+						</p>
+						<p class="w-score">
+							<b>{ex.pieces.length}</b> 토큰 <span class="sr-only">: {ex.pieces.map((p) => p ?? '글자 일부').join(' / ')}</span>
+						</p>
+					</div>
+				))
+			}
+		</div>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<style is:global>
+	.tv-pieces {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin: 0.5rem 0 0;
+	}
+	.tv-piece {
+		padding: 0.3rem 0.55rem;
+		border: 1px solid var(--sl-color-accent);
+		border-radius: 4px;
+		background: var(--sl-color-accent-low);
+		font-family: var(--sl-font-mono);
+		font-size: 1rem;
+		white-space: pre;
+	}
+	.tv-piece:nth-child(even) {
+		border-color: var(--sl-color-gray-4);
+		background: transparent;
+	}
+	.tv-piece--part {
+		border-style: dashed;
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+		align-self: center;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-i]')];
+		const outs = [...root.querySelectorAll<HTMLElement>('[data-out]')];
+		for (const b of btns) {
+			b.addEventListener('click', () => {
+				btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				outs.forEach((o) => (o.hidden = o.dataset.out !== b.dataset.i));
+			});
+		}
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-token-view]').forEach(setup);
+</script>

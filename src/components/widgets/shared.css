@@ -1,0 +1,170 @@
+/* 위젯 공통 조각. .nv-widget / .nv-btn / .nv-note 는 custom.css 에 있고, 여기에는 위젯 여러 개가 같이 쓰는 작은 조각만 둡니다.
+   각 위젯 컴포넌트가 frontmatter 에서 import 합니다. 색은 Starlight 토큰만 써서 밝은/어두운 모드 모두 맞춥니다. */
+
+.w-hint {
+	margin: 0 0 1rem;
+	font-size: 0.9rem;
+	line-height: 1.65;
+	color: var(--sl-color-gray-2);
+}
+.w-ctl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0 0 1rem;
+}
+.w-ctl:last-child {
+	margin-bottom: 0;
+}
+/* 켜고 끄는 버튼 (aria-pressed) */
+.w-toggle[aria-pressed='true'] {
+	border-color: var(--sl-color-accent);
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent-high);
+}
+.nv-btn:disabled,
+.nv-btn[aria-disabled='true'] {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.w-mono {
+	font-family: var(--sl-font-mono);
+}
+.w-score {
+	margin: 1rem 0;
+	font-size: 0.9rem;
+	color: var(--sl-color-gray-2);
+}
+.w-score b {
+	font-family: var(--sl-font-mono);
+	font-size: 1.4rem;
+	color: var(--sl-color-accent);
+}
+/* 가로 막대 */
+.w-meter {
+	display: block;
+	height: 0.6rem;
+	border-radius: 99px;
+	background: var(--nv-line);
+	overflow: hidden;
+}
+.w-meter > span {
+	display: block;
+	height: 100%;
+	width: 0;
+	border-radius: inherit;
+	background: var(--sl-color-accent);
+	transition: width 0.25s ease;
+}
+/* 이름 + 값 + 슬라이더 */
+.w-slider {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.2rem 0.75rem;
+	align-items: center;
+	margin: 0 0 0.9rem;
+	font-size: 0.875rem;
+}
+.w-slider input[type='range'] {
+	grid-column: 1 / -1;
+	width: 100%;
+	min-height: 1.75rem;
+	margin: 0;
+	accent-color: var(--sl-color-accent);
+}
+.w-slider output {
+	font-family: var(--sl-font-mono);
+	color: var(--sl-color-accent);
+}
+/* 결과 설명 상자 */
+.w-readout {
+	margin: 1rem 0 0;
+	padding: 0.75rem 0.9rem;
+	border: 1px dashed var(--nv-line);
+	border-radius: 6px;
+	font-size: 0.875rem;
+	line-height: 1.65;
+	white-space: pre-line;
+}
+.w-readout:empty {
+	display: none;
+}
+.w-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+.w-ok {
+	color: var(--sl-color-green);
+}
+.w-bad {
+	color: var(--sl-color-red);
+}
+.w-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.w-meter > span {
+		transition: none;
+	}
+}
+
+/* 문자 목록 (맞음/틀림 표시) — SpamRules, Neuron */
+.w-msgs {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.w-msg {
+	display: grid;
+	grid-template-columns: 1.5rem minmax(0, 1fr);
+	gap: 0.15rem 0.5rem;
+	align-items: start;
+	width: 100%;
+	padding: 0.55rem 0.7rem;
+	border: 1px solid var(--nv-line);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: left;
+}
+button.w-msg {
+	cursor: pointer;
+}
+button.w-msg:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+button.w-msg[aria-pressed='true'] {
+	border-color: var(--sl-color-accent);
+}
+.w-msg__mark {
+	grid-row: span 2;
+	font-family: var(--sl-font-mono);
+	font-weight: 700;
+	color: var(--sl-color-green);
+}
+.w-msg__mark::before {
+	content: '✓';
+}
+.w-msg.is-wrong {
+	border-color: var(--sl-color-red);
+	background: var(--sl-color-red-low);
+}
+.w-msg.is-wrong .w-msg__mark {
+	color: var(--sl-color-red);
+}
+.w-msg.is-wrong .w-msg__mark::before {
+	content: '✗';
+}
+.w-msg__tags {
+	font-size: 0.75rem;
+	color: var(--sl-color-gray-3);
+}

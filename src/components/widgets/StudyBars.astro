@@ -1,0 +1,151 @@
+---
+/**
+ * 연습 점수 vs AI 없이 본 시험 점수 (1권 2.3, Bastani 외 PNAS 2025).
+ * groups: [{ name, practice, exam }] — "AI 없이 공부" = 100 기준의 상대 점수. 막대 끝 눈금(scale)은 기본 250.
+ */
+import './shared.css';
+
+interface Group {
+	name: string;
+	practice: number;
+	exam: number;
+}
+interface Props {
+	groups: Group[];
+	scale?: number;
+	practiceRead?: string;
+	examRead?: string;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	groups,
+	scale = 250,
+	practiceRead = '연습할 때는 AI를 쓴 두 그룹 모두 훨씬 잘 풀었어요. 특히 튜터형은 두 배가 넘었어요.',
+	examRead = 'AI 없이 시험을 보자, 평범한 ChatGPT로 공부한 그룹은 AI 없이 공부한 그룹보다 17% 낮았어요. 튜터형은 차이가 없었어요.',
+	title = '연구 · 연습 점수와 시험 점수',
+	hint = '연습할 때와, AI 없이 시험 볼 때를 바꿔가며 보세요.',
+	note,
+} = Astro.props;
+---
+
+<div
+	class="nv-widget not-content"
+	data-study-bars
+	data-groups={JSON.stringify(groups)}
+	data-scale={scale}
+	data-read-practice={practiceRead}
+	data-read-exam={examRead}
+	style={`--sb-base: ${(100 / scale) * 100}%`}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="언제">
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-when="practice" aria-pressed="true">연습할 때 (AI와 함께)</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-when="exam" aria-pressed="false">시험 볼 때 (AI 없이)</button>
+		</div>
+		<div class="sb-rows">
+			{
+				groups.map((g, i) => (
+					<div class="sb-row">
+						<span class="sb-name">{g.name}</span>
+						<span class="sb-track" aria-hidden="true">
+							<span class="sb-base" />
+							<span class="sb-bar" data-bar={i} />
+						</span>
+						<span class="w-mono sb-val" data-val={i} />
+					</div>
+				))
+			}
+		</div>
+		<p class="sb-axis">세로 점선 = AI 없이 공부한 학생들의 점수(100)</p>
+		<p class="w-readout" aria-live="polite" data-read></p>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.sb-rows {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.sb-row {
+		display: grid;
+		grid-template-columns: 9.5rem minmax(0, 1fr) 2.5rem;
+		gap: 0.6rem;
+		align-items: center;
+		font-size: 0.85rem;
+	}
+	.sb-track {
+		position: relative;
+		display: block;
+		height: 1.1rem;
+		border-radius: 3px;
+		background: var(--sl-color-gray-6);
+	}
+	.sb-bar {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 0;
+		border-radius: 3px;
+		background: var(--sl-color-accent);
+		transition: width 0.3s ease;
+	}
+	.sb-base {
+		position: absolute;
+		top: -0.2rem;
+		bottom: -0.2rem;
+		left: var(--sb-base);
+		z-index: 1;
+		border-left: 2px dashed var(--sl-color-white);
+	}
+	.sb-val {
+		text-align: right;
+		color: var(--sl-color-accent);
+	}
+	.sb-axis {
+		margin: 0.75rem 0 0;
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (max-width: 30rem) {
+		.sb-row {
+			grid-template-columns: minmax(0, 1fr) 2.5rem;
+		}
+		.sb-name {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sb-bar {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	type Group = { name: string; practice: number; exam: number };
+
+	function setup(root: HTMLElement) {
+		const groups: Group[] = JSON.parse(root.dataset.groups!);
+		const scale = Number(root.dataset.scale);
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-when]')];
+
+		function show(when: 'practice' | 'exam') {
+			btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.when === when)));
+			groups.forEach((g, i) => {
+				root.querySelector<HTMLElement>(`[data-bar="${i}"]`)!.style.width = `${(g[when] / scale) * 100}%`;
+				root.querySelector(`[data-val="${i}"]`)!.textContent = String(g[when]);
+			});
+			root.querySelector('[data-read]')!.textContent =
+				when === 'practice' ? root.dataset.readPractice! : root.dataset.readExam!;
+		}
+
+		btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.when as 'practice' | 'exam')));
+		show('practice');
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-study-bars]').forEach(setup);
+</script>

@@ -1,0 +1,169 @@
+---
+/**
+ * 맞장구치는 AI vs 균형 잡힌 AI (1권 2.5).
+ * turns: [{ user, agree, balanced, sureA, sureB }]. "다음"을 누를 때마다 대화가 한 턴씩 쌓이고,
+ * 고른 AI에 따라 대답과 "내 생각이 맞다"는 확신 게이지(sureA / sureB, %)가 바뀝니다.
+ */
+import './shared.css';
+import type { AgreeTurn } from '../../data/agree-loop.ts';
+
+interface Props {
+	turns: AgreeTurn[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	turns,
+	title = '실험 · 맞장구가 쌓이면',
+	hint = '같은 사람이 같은 이야기를 두 종류의 AI에게 해요. "다음"을 누르며 대화를 진행하고, AI를 바꿔가며 보세요.',
+	note = '대화와 확신 게이지는 설명을 위해 만든 예시예요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-agree-loop data-turns={JSON.stringify(turns)}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="AI 종류">
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-mode="agree" aria-pressed="true">맞장구치는 AI</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-mode="balanced" aria-pressed="false">균형 잡힌 AI</button>
+		</div>
+		<ol class="w-list al-chat" aria-live="polite" data-chat></ol>
+		<div class="al-gauge">
+			<span class="al-glabel" aria-hidden="true">"내 생각이 맞다"는 확신</span>
+			<span class="w-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label='"내 생각이 맞다"는 확신' data-meter
+				><span data-g></span></span
+			>
+			<span class="w-mono al-gv" data-gv></span>
+		</div>
+		<div class="w-ctl al-ctl">
+			<button type="button" class="nv-btn nv-btn--small" data-next>다음</button>
+			<button type="button" class="nv-btn nv-btn--small" data-reset>처음부터</button>
+			<span class="w-mono al-pos" data-pos></span>
+		</div>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.al-chat {
+		display: grid;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+	}
+	.al-msg {
+		max-width: 88%;
+		padding: 0.6rem 0.8rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 8px;
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+	.al-msg--u {
+		justify-self: end;
+		background: var(--sl-color-gray-6);
+	}
+	.al-msg--a {
+		justify-self: start;
+	}
+	.al-msg.is-new {
+		border-color: var(--sl-color-accent);
+	}
+	.al-who {
+		display: block;
+		margin-bottom: 0.15rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.7rem;
+		color: var(--sl-color-accent);
+	}
+	.al-gauge {
+		display: grid;
+		grid-template-columns: auto minmax(4rem, 1fr) 3rem;
+		gap: 0.6rem;
+		align-items: center;
+		font-size: 0.85rem;
+	}
+	.al-gv {
+		text-align: right;
+		color: var(--sl-color-accent);
+	}
+	.al-ctl {
+		align-items: center;
+		margin-top: 1rem;
+	}
+	.al-pos {
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (max-width: 30rem) {
+		.al-gauge {
+			grid-template-columns: minmax(0, 1fr) 3rem;
+		}
+		.al-glabel {
+			grid-column: 1 / -1;
+		}
+		.al-msg {
+			max-width: 100%;
+		}
+	}
+</style>
+
+<script>
+	type Turn = { user: string; agree: string; balanced: string; sureA: number; sureB: number };
+
+	function setup(root: HTMLElement) {
+		const turns: Turn[] = JSON.parse(root.dataset.turns!);
+		const chat = root.querySelector('[data-chat]')!;
+		const nextBtn = root.querySelector<HTMLButtonElement>('[data-next]')!;
+		const meter = root.querySelector<HTMLElement>('[data-meter]')!;
+		let mode: 'agree' | 'balanced' = 'agree';
+		let cur = 0;
+
+		const bubble = (kind: 'u' | 'a', who: string, text: string, isNew: boolean) => {
+			const li = document.createElement('li');
+			li.className = `al-msg al-msg--${kind}${isNew ? ' is-new' : ''}`;
+			const w = document.createElement('span');
+			w.className = 'al-who';
+			w.textContent = who;
+			li.append(w, text);
+			return li;
+		};
+
+		function render() {
+			const out: HTMLElement[] = [];
+			for (let i = 0; i <= cur; i++) {
+				out.push(bubble('u', '나', turns[i].user, false));
+				out.push(bubble('a', 'AI', turns[i][mode], i === cur));
+			}
+			chat.replaceChildren(...out);
+			const sure = mode === 'agree' ? turns[cur].sureA : turns[cur].sureB;
+			root.querySelector<HTMLElement>('[data-g]')!.style.width = `${sure}%`;
+			root.querySelector('[data-gv]')!.textContent = `${sure}%`;
+			meter.setAttribute('aria-valuenow', String(sure));
+			root.querySelector('[data-pos]')!.textContent = `${cur + 1} / ${turns.length}`;
+			nextBtn.setAttribute('aria-disabled', String(cur >= turns.length - 1));
+		}
+
+		const modeBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+		for (const b of modeBtns) {
+			b.addEventListener('click', () => {
+				mode = b.dataset.mode as typeof mode;
+				modeBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				render();
+			});
+		}
+		nextBtn.addEventListener('click', () => {
+			if (cur < turns.length - 1) cur++;
+			render();
+		});
+		root.querySelector('[data-reset]')!.addEventListener('click', () => {
+			cur = 0;
+			render();
+			nextBtn.focus();
+		});
+		render();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-agree-loop]').forEach(setup);
+</script>

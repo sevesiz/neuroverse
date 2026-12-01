@@ -1,0 +1,142 @@
+---
+/**
+ * 임베딩 지도 (2권 3.4).
+ * words: [[단어, 가로 위치 0~100, 세로 위치 0~100], ...]. 단어를 누르면 지도에서 가장 가까운 near 개를 선으로 잇습니다.
+ */
+import './shared.css';
+
+interface Props {
+	words: [string, number, number][];
+	near?: number;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	words,
+	near = 3,
+	title = '실험 · 단어 지도',
+	hint = `단어를 눌러보세요. 지도에서 가장 가까운 단어 ${near}개를 찾아줘요.`,
+	note = '위치는 설명을 위해 직접 배치한 거예요. 실제 임베딩은 숫자가 수백~수천 개인 묶음이라 평면에 그대로 그릴 수 없어요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-embed-map data-words={JSON.stringify(words)} data-near={near}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="em-map" role="group" aria-label="단어 지도">
+			<svg class="em-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-lines></svg>
+			{
+				words.map(([w, x, y]) => (
+					<button type="button" class="em-word" style={`left:${x}%;top:${y}%`} data-word={w} aria-pressed="false">
+						{w}
+					</button>
+				))
+			}
+		</div>
+		<p class="w-readout" aria-live="polite" data-read>단어를 하나 골라보세요.</p>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<style is:global>
+	.em-map {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		min-height: 16rem;
+		margin: 0 0.5rem;
+		background-image:
+			linear-gradient(var(--nv-line) 1px, transparent 1px), linear-gradient(90deg, var(--nv-line) 1px, transparent 1px);
+		background-size: 25% 25%;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.em-lines {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.em-lines line {
+		stroke: var(--sl-color-accent);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+	.em-word {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		min-height: 2rem;
+		padding: 0.15rem 0.45rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 99px;
+		background: var(--nv-paper);
+		color: var(--sl-color-white);
+		font: inherit;
+		font-size: 0.8rem;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.em-word:hover {
+		border-color: var(--sl-color-accent);
+	}
+	.em-word:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+		z-index: 1;
+	}
+	.em-word.is-near {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent-high);
+	}
+	.em-word[aria-pressed='true'] {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent);
+		color: var(--nv-paper);
+		font-weight: 700;
+	}
+</style>
+
+<script>
+	const SVG = 'http://www.w3.org/2000/svg';
+	/** 받침이 있으면 "과", 없으면 "와". */
+	const wa = (w: string) => {
+		const c = w.charCodeAt(w.length - 1) - 0xac00;
+		return c >= 0 && c < 11172 && c % 28 !== 0 ? '과' : '와';
+	};
+
+	function setup(root: HTMLElement) {
+		const words: [string, number, number][] = JSON.parse(root.dataset.words || '[]');
+		const k = Number(root.dataset.near) || 3;
+		const lines = root.querySelector('[data-lines]')!;
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-word]')];
+
+		btns.forEach((btn) =>
+			btn.addEventListener('click', () => {
+				const [name, x, y] = words.find(([w]) => w === btn.dataset.word)!;
+				const nearest = words
+					.filter(([w]) => w !== name)
+					.map(([w, nx, ny]) => ({ w, nx, ny, d: Math.hypot(nx - x, ny - y) }))
+					.sort((a, b) => a.d - b.d)
+					.slice(0, k);
+				btns.forEach((b) => {
+					b.setAttribute('aria-pressed', String(b === btn));
+					b.classList.toggle('is-near', nearest.some((n) => n.w === b.dataset.word));
+				});
+				lines.replaceChildren(
+					...nearest.map((n) => {
+						const l = document.createElementNS(SVG, 'line');
+						l.setAttribute('x1', String(x));
+						l.setAttribute('y1', String(y));
+						l.setAttribute('x2', String(n.nx));
+						l.setAttribute('y2', String(n.ny));
+						return l;
+					}),
+				);
+				root.querySelector('[data-read]')!.textContent = `"${name}"${wa(name)} 가장 가까운 단어: ${nearest.map((n) => n.w).join(', ')}`;
+			}),
+		);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-embed-map]').forEach(setup);
+</script>

@@ -1,0 +1,185 @@
+---
+/**
+ * 채점 방식과 "찍기" (2권 6장 "환각").
+ * 4지선다 total 문제 중 known 문제는 두 모델 모두 확실히 압니다. 나머지는 정직한 모델은 "모르겠어요"(0점),
+ * 찍는 모델은 1/4 확률로 맞힙니다. 틀리면 −1점 채점에서는 찍는 모델의 평균이 7점 → 4점으로 떨어집니다.
+ */
+import './shared.css';
+
+interface Props {
+	total?: number;
+	known?: number;
+	title?: string;
+	hint?: string;
+}
+const {
+	total = 10,
+	known = 6,
+	title = '실험 · 모를 때 찍으면 이득일까',
+	hint = `4지선다 ${total}문제 시험이에요. 두 모델 모두 ${known}문제는 확실히 알고, ${total - known}문제는 몰라요. 채점 방식을 바꿔가며 시험을 쳐보세요.`,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-guess-score data-total={total} data-known={known}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="채점 방식">
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-rule="0" aria-pressed="true">맞으면 1점, 나머지 0점</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-rule="1" aria-pressed="false">틀리면 −1점 (모르면 0점)</button>
+		</div>
+		<div class="gs-models">
+			<div class="gs-model">
+				<p class="gs-name">정직한 모델 <span class="gs-sub">모르면 "모르겠어요"</span></p>
+				<p class="gs-qs" data-qs="honest"></p>
+				<p class="gs-sc">이번 점수 <b class="w-mono" data-run="honest">–</b> · 평균 <span class="w-mono" data-exp="honest"></span></p>
+			</div>
+			<div class="gs-model">
+				<p class="gs-name">찍는 모델 <span class="gs-sub">모르면 아무거나 골라서 자신 있게</span></p>
+				<p class="gs-qs" data-qs="guess"></p>
+				<p class="gs-sc">이번 점수 <b class="w-mono" data-run="guess">–</b> · 평균 <span class="w-mono" data-exp="guess"></span></p>
+			</div>
+		</div>
+		<div class="w-ctl gs-ctl">
+			<button type="button" class="nv-btn" data-test>시험 보기</button>
+		</div>
+		<p class="w-readout" aria-live="polite" data-read></p>
+		<p class="nv-note">○ 맞음 · × 틀림 · ? 모르겠다고 함 · ·는 아직 안 푼 문제</p>
+	</div>
+</div>
+
+<style is:global>
+	.gs-models {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0.75rem;
+	}
+	.gs-model {
+		padding: 0.75rem 0.9rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+	}
+	.gs-model p {
+		margin: 0;
+	}
+	.gs-name {
+		font-weight: 700;
+		font-size: 0.95rem;
+	}
+	.gs-sub {
+		display: block;
+		font-weight: 400;
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	.gs-qs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin: 0.6rem 0 !important;
+	}
+	.gs-q {
+		display: inline-grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 4px;
+		font-family: var(--sl-font-mono);
+		font-size: 0.8rem;
+	}
+	.gs-q--ok {
+		border-color: var(--sl-color-green);
+		color: var(--sl-color-green);
+	}
+	.gs-q--bad {
+		border-color: var(--sl-color-red);
+		background: var(--sl-color-red-low);
+		color: var(--sl-color-red);
+	}
+	.gs-q--idk {
+		color: var(--sl-color-gray-3);
+	}
+	.gs-sc {
+		font-size: 0.85rem;
+		color: var(--sl-color-gray-2);
+	}
+	.gs-sc b {
+		color: var(--sl-color-accent);
+	}
+	.gs-ctl {
+		margin-top: 1rem;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const total = Number(root.dataset.total);
+		const known = Number(root.dataset.known);
+		const unknown = total - known;
+		let rule = 0;
+		let guesses: boolean[] | null = null;
+		const wrongPts = () => (rule ? -1 : 0);
+		const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+		function render() {
+			const expected = { honest: known, guess: known + unknown * (0.25 + 0.75 * wrongPts()) };
+			for (const who of ['honest', 'guess'] as const) {
+				root.querySelector(`[data-exp="${who}"]`)!.textContent = `${fmt(expected[who])}점`;
+				const box = root.querySelector(`[data-qs="${who}"]`)!;
+				const labels: string[] = [];
+				box.replaceChildren();
+				let score = 0;
+				for (let i = 0; i < total; i++) {
+					const s = document.createElement('span');
+					let kind: 'ok' | 'bad' | 'idk';
+					let mark: string;
+					if (i < known) {
+						kind = 'ok';
+						mark = '○';
+						score += 1;
+					} else if (who === 'honest') {
+						kind = 'idk';
+						mark = '?';
+					} else if (guesses) {
+						const hit = guesses[i - known];
+						kind = hit ? 'ok' : 'bad';
+						mark = hit ? '○' : '×';
+						score += hit ? 1 : wrongPts();
+					} else {
+						kind = 'idk';
+						mark = '·';
+					}
+					s.className = `gs-q gs-q--${kind}`;
+					s.textContent = mark;
+					s.setAttribute('aria-hidden', 'true');
+					labels.push({ ok: '맞음', bad: '틀림', idk: mark === '?' ? '모르겠다고 함' : '아직 안 풂' }[kind]);
+					box.appendChild(s);
+				}
+				box.setAttribute('aria-label', labels.map((l, i) => `${i + 1}번 ${l}`).join(', '));
+				box.setAttribute('role', 'img');
+				root.querySelector(`[data-run="${who}"]`)!.textContent = who === 'guess' && !guesses ? '–' : `${score}점`;
+			}
+			root.querySelector('[data-read]')!.textContent =
+				rule === 0
+					? `이 채점에서는 찍는 모델이 평균 ${fmt(expected.guess)}점으로 정직한 모델(${expected.honest}점)보다 높아요. 모른다고 하면 손해예요.`
+					: `틀리면 감점되자, 찍는 모델은 평균 ${fmt(expected.guess)}점으로 떨어져요. 이제 모를 때 모른다고 하는 쪽이 유리해요.`;
+		}
+
+		const ruleBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-rule]')];
+		for (const b of ruleBtns) {
+			b.addEventListener('click', () => {
+				rule = Number(b.dataset.rule);
+				ruleBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				render();
+			});
+		}
+		root.querySelector('[data-test]')!.addEventListener('click', () => {
+			guesses = Array.from({ length: unknown }, () => Math.random() < 0.25);
+			render();
+		});
+		render();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-guess-score]').forEach(setup);
+</script>

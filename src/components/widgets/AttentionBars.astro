@@ -1,0 +1,158 @@
+---
+/**
+ * 어텐션 막대 (2권 3.5).
+ * tokens: 문장의 단어들(순서대로). weights: { 누를 수 있는 단어: [각 단어를 참고하는 정도 0~1, ...] }.
+ * notes: { 단어: 그 단어를 골랐을 때 보여줄 설명 }. initial: 처음 골라둘 단어.
+ */
+import './shared.css';
+
+interface Props {
+	tokens: string[];
+	weights: Record<string, number[]>;
+	notes?: Record<string, string>;
+	initial?: string;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	tokens,
+	weights,
+	notes = {},
+	initial = Object.keys(weights)[0],
+	title = '실험 · 어떤 단어를 참고할까',
+	hint = '밑줄 친 단어를 눌러보세요. 그 단어를 이해하려고 앞에 나온 단어들을 얼마나 참고하는지 막대로 보여줘요.',
+	note = '막대 높이는 설명을 위해 직접 정한 예시 값이에요.',
+} = Astro.props;
+---
+
+<div
+	class="nv-widget not-content"
+	data-attention
+	data-weights={JSON.stringify(weights)}
+	data-notes={JSON.stringify(notes)}
+	data-initial={initial}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="ab-sent" role="group" aria-label="문장의 단어">
+			{
+				tokens.map((t, i) => (
+					<div class="ab-col">
+						<span class="ab-track" aria-hidden="true">
+							<span class="ab-bar" data-bar={i} />
+						</span>
+						<span class="ab-pct w-mono" data-pct={i} />
+						{t in weights ? (
+							<button type="button" class="ab-word ab-word--btn" data-w={t} aria-pressed="false">
+								{t}
+							</button>
+						) : (
+							<span class="ab-word">{t}</span>
+						)}
+					</div>
+				))
+			}
+		</div>
+		<p class="w-readout" aria-live="polite" data-read></p>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<style is:global>
+	.ab-sent {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 0.4rem;
+	}
+	.ab-col {
+		display: flex;
+		flex: 1 0 3.6rem;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.ab-track {
+		display: flex;
+		align-items: flex-end;
+		width: 1.6rem;
+		height: 5rem;
+		border-bottom: 1px solid var(--nv-line);
+	}
+	.ab-bar {
+		display: block;
+		width: 100%;
+		height: 0;
+		border-radius: 3px 3px 0 0;
+		background: var(--sl-color-accent);
+		transition: height 0.25s ease;
+	}
+	.ab-pct {
+		min-height: 1rem;
+		font-size: 0.7rem;
+		color: var(--sl-color-gray-3);
+	}
+	.ab-word {
+		padding: 0.25rem 0.1rem;
+		font-size: 0.9rem;
+		white-space: nowrap;
+		color: var(--sl-color-gray-2);
+	}
+	.ab-word--btn {
+		min-height: 2.25rem;
+		padding: 0.25rem 0.4rem;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: var(--sl-color-white);
+		font: inherit;
+		font-size: 0.9rem;
+		text-decoration: underline;
+		text-decoration-color: var(--sl-color-accent);
+		text-underline-offset: 4px;
+		cursor: pointer;
+	}
+	.ab-word--btn:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+	}
+	.ab-word--btn[aria-pressed='true'] {
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+		font-weight: 700;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ab-bar {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const weights: Record<string, number[]> = JSON.parse(root.dataset.weights || '{}');
+		const notes: Record<string, string> = JSON.parse(root.dataset.notes || '{}');
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-w]')];
+
+		function select(word: string) {
+			btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === word)));
+			const ws = weights[word] || [];
+			ws.forEach((v, i) => {
+				root.querySelector<HTMLElement>(`[data-bar="${i}"]`)!.style.height = `${v * 100}%`;
+				root.querySelector(`[data-pct="${i}"]`)!.textContent = v ? String(Math.round(v * 100)) : '';
+			});
+			const top = ws
+				.map((v, i) => ({ v, i }))
+				.filter((x) => x.v > 0)
+				.sort((a, b) => b.v - a.v)
+				.map((x) => `${root.querySelectorAll('.ab-word')[x.i].textContent!.trim()} ${Math.round(x.v * 100)}`)
+				.join(', ');
+			root.querySelector('[data-read]')!.textContent = `${notes[word] ? `${notes[word]}\n` : ''}참고하는 정도(100 기준): ${top}`;
+		}
+
+		btns.forEach((b) => b.addEventListener('click', () => select(b.dataset.w!)));
+		if (root.dataset.initial) select(root.dataset.initial);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-attention]').forEach(setup);
+</script>

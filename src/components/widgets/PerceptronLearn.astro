@@ -1,0 +1,221 @@
+---
+/**
+ * 컴퓨터가 스스로 가중치 고치기 — 퍼셉트론 학습 (2권 2.2).
+ * 가중치 0, 기준 1에서 시작해 문자를 하나씩 봅니다. 틀리면 그 문자에 있는 단서의 가중치를 step 만큼
+ * 올리거나 내리고, 기준을 반대로 step 만큼 옮깁니다. 한 바퀴 동안 하나도 안 틀리면 끝납니다.
+ * 기본 데이터로는 3바퀴째에 끝나고, 고친 횟수 7번, 최종 가중치 0.5 / 1 / 0.5, 기준 1.5 입니다.
+ */
+import './shared.css';
+import { clueMessages, clueNames } from '../../data/spam-messages';
+
+interface Props {
+	messages?: { text: string; spam: boolean; clues: number[] }[];
+	clues?: string[];
+	step?: number;
+	startThreshold?: number;
+	title?: string;
+	hint?: string;
+}
+const {
+	messages = clueMessages,
+	clues = clueNames,
+	step = 0.5,
+	startThreshold = 1,
+	title = '실험 · 컴퓨터가 스스로 고치기',
+	hint = '가중치는 전부 0에서 시작해요. "한 문자 보기"를 누르면 컴퓨터가 문자를 하나 보고, 틀렸으면 숫자를 조금 고쳐요.',
+} = Astro.props;
+---
+
+<div
+	class="nv-widget not-content"
+	data-perceptron
+	data-msgs={JSON.stringify(messages)}
+	data-step={step}
+	data-th={startThreshold}
+>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl">
+			<button type="button" class="nv-btn nv-btn--small" data-step-btn>한 문자 보기</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-play aria-pressed="false">자동으로 계속</button>
+			<button type="button" class="nv-btn nv-btn--small" data-reset>처음부터</button>
+		</div>
+		<div class="pl-state">
+			{
+				[...clues, '기준'].map((name, i) => (
+					<p class:list={['pl-row', { 'pl-row--th': i === clues.length }]}>
+						<span class="pl-name">{name}</span>
+						<span class="w-meter" aria-hidden="true">
+							<span data-bar={i === clues.length ? 't' : i} />
+						</span>
+						<span class="w-mono pl-val" data-w={i === clues.length ? 't' : i}>0</span>
+					</p>
+				))
+			}
+		</div>
+		<div class="w-readout pl-now" aria-live="polite">
+			<p class="pl-now__msg" data-now-msg>아직 아무 문자도 안 봤어요.</p>
+			<p class="pl-now__what" data-now-what></p>
+		</div>
+		<p class="w-score">
+			<b data-score>0</b> / {messages.length} 맞힘
+			<span class="pl-sub">· <span data-pass>1</span>바퀴째 · 고친 횟수 <span data-fixes>0</span></span>
+		</p>
+	</div>
+</div>
+
+<style is:global>
+	.pl-state {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.pl-row {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem;
+		gap: 0.75rem;
+		align-items: center;
+		margin: 0;
+		font-size: 0.85rem;
+	}
+	.pl-row--th {
+		padding-top: 0.5rem;
+		border-top: 1px solid var(--nv-line);
+	}
+	.pl-row--th .w-meter > span {
+		background: var(--sl-color-gray-3);
+	}
+	.pl-val {
+		text-align: right;
+	}
+	.pl-now {
+		white-space: normal;
+	}
+	.pl-now p {
+		margin: 0;
+	}
+	.pl-now__msg {
+		font-weight: 500;
+	}
+	.pl-now__what {
+		margin-top: 0.3rem !important;
+		color: var(--sl-color-gray-2);
+	}
+	.pl-sub {
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (max-width: 30rem) {
+		.pl-row {
+			grid-template-columns: 6rem minmax(0, 1fr) 2.25rem;
+			gap: 0.5rem;
+		}
+	}
+</style>
+
+<script>
+	type Msg = { text: string; spam: boolean; clues: number[] };
+	const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+	const BAR_MAX = 3;
+
+	function setup(root: HTMLElement) {
+		const msgs: Msg[] = JSON.parse(root.dataset.msgs || '[]');
+		const step = Number(root.dataset.step);
+		const startTh = Number(root.dataset.th);
+		const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+		const playBtn = $<HTMLButtonElement>('[data-play]');
+		const nClues = msgs[0]?.clues.length ?? 0;
+
+		let w: number[], th: number, idx: number, pass: number, fixes: number, passFixes: number, done: boolean;
+		let timer: number | undefined;
+
+		const score = (m: Msg) => m.clues.reduce((s, c, i) => s + c * w[i], 0);
+		const correctCount = () => msgs.filter((m) => score(m) >= th === m.spam).length;
+
+		function render() {
+			w.forEach((v, i) => {
+				$(`[data-w="${i}"]`).textContent = fmt(v);
+				$(`[data-bar="${i}"]`).style.width = `${(Math.max(0, v) / BAR_MAX) * 100}%`;
+			});
+			$('[data-w="t"]').textContent = fmt(th);
+			$('[data-bar="t"]').style.width = `${(Math.max(0, th) / BAR_MAX) * 100}%`;
+			$('[data-score]').textContent = String(correctCount());
+			$('[data-pass]').textContent = String(pass);
+			$('[data-fixes]').textContent = String(fixes);
+		}
+
+		function reset() {
+			stop();
+			w = Array(nClues).fill(0);
+			th = startTh;
+			idx = 0;
+			pass = 1;
+			fixes = 0;
+			passFixes = 0;
+			done = false;
+			$('[data-now-msg]').textContent = '아직 아무 문자도 안 봤어요.';
+			$('[data-now-what]').textContent = '';
+			render();
+		}
+
+		/** 문자 하나를 보고 필요하면 고칩니다. 더 볼 게 있으면 true. */
+		function stepOnce(): boolean {
+			if (done) return false;
+			const m = msgs[idx];
+			const s = score(m);
+			const saysSpam = s >= th;
+			$('[data-now-msg]').textContent = `${idx + 1}번 문자: ${m.text}`;
+			let what = `점수 ${fmt(s)} ${saysSpam ? '≥' : '<'} 기준 ${fmt(th)} → ${saysSpam ? '스팸' : '정상'}이라고 판단. 정답은 ${m.spam ? '스팸' : '정상'}. `;
+			if (saysSpam === m.spam) {
+				what += '맞았으니 그대로 둬요.';
+			} else {
+				const dir = m.spam ? 1 : -1;
+				const hasClue = m.clues.some(Boolean);
+				w = w.map((v, i) => v + dir * step * m.clues[i]);
+				th -= dir * step;
+				fixes++;
+				passFixes++;
+				what += m.spam
+					? `틀렸어요. 스팸을 놓쳤으니${hasClue ? ` 이 문자에 있는 단서의 가중치를 ${step}씩 올리고,` : ''} 기준을 ${step} 내려요.`
+					: `틀렸어요. 정상을 스팸이라고 했으니${hasClue ? ` 이 문자에 있는 단서의 가중치를 ${step}씩 내리고,` : ''} 기준을 ${step} 올려요.`;
+			}
+			idx++;
+			if (idx === msgs.length) {
+				if (passFixes === 0) {
+					done = true;
+					what += ' 한 바퀴 동안 하나도 안 틀렸어요. 학습 끝!';
+				} else {
+					idx = 0;
+					pass++;
+					passFixes = 0;
+				}
+			}
+			$('[data-now-what]').textContent = what;
+			render();
+			return !done;
+		}
+
+		function stop() {
+			if (timer !== undefined) clearInterval(timer);
+			timer = undefined;
+			playBtn.setAttribute('aria-pressed', 'false');
+		}
+
+		$('[data-step-btn]').addEventListener('click', () => {
+			stop();
+			stepOnce();
+		});
+		playBtn.addEventListener('click', () => {
+			if (timer !== undefined) return stop();
+			if (done) return;
+			playBtn.setAttribute('aria-pressed', 'true');
+			timer = window.setInterval(() => {
+				if (!stepOnce()) stop();
+			}, 700);
+		});
+		$('[data-reset]').addEventListener('click', reset);
+		reset();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-perceptron]').forEach(setup);
+</script>

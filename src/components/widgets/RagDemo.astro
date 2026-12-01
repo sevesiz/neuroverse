@@ -1,0 +1,160 @@
+---
+/**
+ * RAG 세 단계 보기 (2권 4.2): 관련 줄 찾기 → 질문과 함께 넣기 → 답 비교.
+ * docs: 자료 줄들. questions: [{ q, scores(줄마다 관련도), withDocs, withoutDocs }]. 관련도 상위 topK 줄을 넣습니다.
+ */
+import './shared.css';
+import { bakeryDocs, bakeryQuestions } from '../../data/rag-bakery';
+
+interface Props {
+	docs?: string[];
+	questions?: { q: string; scores: number[]; withDocs: string; withoutDocs: string }[];
+	topK?: number;
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	docs = bakeryDocs,
+	questions = bakeryQuestions,
+	topK = 2,
+	title = '실험 · 자료를 찾아서 같이 넣기',
+	hint = `가상의 동네 빵집 안내문 ${bakeryDocs.length}줄이 있어요. 질문을 골라보세요.`,
+	note = '관련도 점수와 답은 설명을 위해 직접 정한 예시예요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-rag data-docs={JSON.stringify(docs)} data-qs={JSON.stringify(questions)} data-top={topK}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="질문">
+			{
+				questions.map((q, i) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" data-q={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{q.q}
+					</button>
+				))
+			}
+		</div>
+		<p class="rg-label">1. 안내문에서 질문과 관련 있는 줄 찾기</p>
+		<ol class="w-list rg-docs">
+			{
+				docs.map((d, i) => (
+					<li data-d={i}>
+						<span class="rg-score w-mono" data-score={i} />
+						<span>{d}</span>
+						<span class="sr-only" data-sr />
+					</li>
+				))
+			}
+		</ol>
+		<p class="rg-label">2. 고른 줄을 질문과 함께 모델에게 넣기</p>
+		<pre class="rg-prompt" data-prompt></pre>
+		<p class="rg-label">3. 모델의 답</p>
+		<div class="rg-answers" aria-live="polite">
+			<p class="rg-ans"><span class="rg-tag">자료를 넣었을 때</span><span data-with></span></p>
+			<p class="rg-ans rg-ans--no"><span class="rg-tag">자료 없이 물었을 때</span><span data-without></span></p>
+		</div>
+		<p class="nv-note">{note}</p>
+	</div>
+</div>
+
+<style is:global>
+	.rg-label {
+		margin: 1.1rem 0 0.5rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	.rg-docs {
+		display: grid;
+		gap: 0.3rem;
+	}
+	.rg-docs li {
+		display: grid;
+		grid-template-columns: 2.6rem minmax(0, 1fr);
+		gap: 0.5rem;
+		padding: 0.4rem 0.6rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 6px;
+		font-size: 0.85rem;
+		color: var(--sl-color-gray-3);
+	}
+	.rg-docs li.is-top {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-white);
+	}
+	.rg-score {
+		font-size: 0.75rem;
+	}
+	.rg-prompt {
+		margin: 0;
+		padding: 0.8rem 0.9rem;
+		border: 1px dashed var(--nv-line);
+		border-radius: 6px;
+		font-size: 0.8rem;
+		line-height: 1.6;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.rg-answers {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.rg-ans {
+		display: grid;
+		gap: 0.25rem;
+		margin: 0;
+		padding: 0.7rem 0.9rem;
+		border: 1px solid var(--sl-color-green);
+		border-radius: 6px;
+		font-size: 0.9rem;
+	}
+	.rg-ans--no {
+		border-color: var(--sl-color-orange);
+	}
+	.rg-tag {
+		font-family: var(--sl-font-mono);
+		font-size: 0.7rem;
+		color: var(--sl-color-gray-3);
+	}
+</style>
+
+<script>
+	type Q = { q: string; scores: number[]; withDocs: string; withoutDocs: string };
+
+	function setup(root: HTMLElement) {
+		const docs: string[] = JSON.parse(root.dataset.docs || '[]');
+		const qs: Q[] = JSON.parse(root.dataset.qs || '[]');
+		const topK = Number(root.dataset.top) || 2;
+		const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-q]')];
+
+		function select(i: number) {
+			const q = qs[i];
+			btns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.q) === i)));
+			const top = q.scores
+				.map((s, k) => [s, k] as const)
+				.sort((a, b) => b[0] - a[0])
+				.slice(0, topK)
+				.map(([, k]) => k);
+			root.querySelectorAll<HTMLElement>('[data-d]').forEach((li) => {
+				const k = Number(li.dataset.d);
+				const isTop = top.includes(k);
+				li.classList.toggle('is-top', isTop);
+				li.querySelector('[data-score]')!.textContent = q.scores[k].toFixed(2);
+				li.querySelector('[data-sr]')!.textContent = isTop ? ' (골라서 넣음)' : '';
+			});
+			root.querySelector('[data-prompt]')!.textContent =
+				`아래 자료를 참고해서 질문에 답해줘. 자료에 없으면 모른다고 해줘.\n\n[자료]\n- ${top.map((k) => docs[k]).join('\n- ')}\n\n[질문]\n${q.q}`;
+			root.querySelector('[data-with]')!.textContent = q.withDocs;
+			root.querySelector('[data-without]')!.textContent = q.withoutDocs;
+		}
+
+		btns.forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.q))));
+		select(0);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-rag]').forEach(setup);
+</script>

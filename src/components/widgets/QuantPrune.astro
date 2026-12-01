@@ -1,0 +1,142 @@
+---
+/**
+ * 양자화와 프루닝 (2권 5.2).
+ * weights: 가중치들(−1 ~ 1). 비트 수 b 이면 최솟값~최댓값을 2^b 단계로 나눠 가장 가까운 값으로 반올림하고,
+ * 잘라낼 비율만큼 절댓값이 작은 것부터 0으로 만듭니다. 원래 값과의 평균 절대 차이를 보여줍니다.
+ * 기본 데이터: 8비트 0.002, 4비트 0.025, 2비트 0.136, 1비트 0.486 / (8비트에서) 25% 자르기 0.019, 75% 0.179.
+ */
+import './shared.css';
+
+interface Props {
+	weights: number[];
+	title?: string;
+	hint?: string;
+}
+const {
+	weights,
+	title = '실험 · 숫자를 줄이고, 잘라내기',
+	hint = `가중치 ${weights.length}개예요. 흐린 막대가 원래 값, 진한 막대가 줄인 뒤의 값이에요. 두 슬라이더를 움직여보세요.`,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-quant-prune data-weights={JSON.stringify(weights)}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="qp-chart" aria-hidden="true">
+			{
+				weights.map((_, i) => (
+					<span class="qp-col">
+						<span class="qp-orig" data-orig={i} />
+						<span class="qp-q" data-q={i} />
+					</span>
+				))
+			}
+		</div>
+		<label class="w-slider">
+			<span>숫자 하나의 비트 수</span>
+			<output data-bits-out>8</output>
+			<input type="range" min="1" max="8" step="1" value="8" data-bits />
+		</label>
+		<label class="w-slider">
+			<span>잘라낼 비율 (작은 것부터)</span>
+			<output data-prune-out>0%</output>
+			<input type="range" min="0" max="75" step="25" value="0" data-prune />
+		</label>
+		<p class="w-readout w-mono" aria-live="polite" data-read></p>
+	</div>
+</div>
+
+<style is:global>
+	.qp-chart {
+		display: flex;
+		gap: 3px;
+		height: 9rem;
+		margin: 0 0 1.25rem;
+		background: linear-gradient(var(--nv-line), var(--nv-line)) center / 100% 1px no-repeat;
+	}
+	.qp-col {
+		position: relative;
+		flex: 1;
+	}
+	.qp-orig,
+	.qp-q {
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-radius: 2px;
+	}
+	.qp-orig {
+		background: var(--sl-color-gray-5);
+	}
+	.qp-q {
+		left: 22%;
+		right: 22%;
+		background: var(--sl-color-accent);
+		transition:
+			height 0.2s ease,
+			top 0.2s ease;
+	}
+	.qp-q.is-cut {
+		height: 2px !important;
+		background: var(--sl-color-red);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.qp-q {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	/** 0을 가운데 두고 위(+)/아래(−)로 막대를 그립니다. */
+	function place(el: HTMLElement, v: number) {
+		const h = Math.abs(v) * 50;
+		el.style.height = `${h}%`;
+		el.style.top = v >= 0 ? `${50 - h}%` : '50%';
+	}
+
+	function setup(root: HTMLElement) {
+		const w: number[] = JSON.parse(root.dataset.weights || '[]');
+		const bitsInput = root.querySelector<HTMLInputElement>('[data-bits]')!;
+		const pruneInput = root.querySelector<HTMLInputElement>('[data-prune]')!;
+		const lo = Math.min(...w);
+		const hi = Math.max(...w);
+		w.forEach((v, i) => place(root.querySelector<HTMLElement>(`[data-orig="${i}"]`)!, v));
+
+		function update() {
+			const bits = Number(bitsInput.value);
+			const ratio = Number(pruneInput.value) / 100;
+			const levels = 2 ** bits;
+			const step = (hi - lo) / (levels - 1);
+			const nCut = Math.round(w.length * ratio);
+			const cut = new Set(
+				w
+					.map((v, i) => [Math.abs(v), i])
+					.sort((a, b) => a[0] - b[0])
+					.slice(0, nCut)
+					.map(([, i]) => i),
+			);
+			let err = 0;
+			w.forEach((v, i) => {
+				const el = root.querySelector<HTMLElement>(`[data-q="${i}"]`)!;
+				const isCut = cut.has(i);
+				const q = isCut ? 0 : lo + Math.round((v - lo) / step) * step;
+				err += Math.abs(v - q);
+				el.classList.toggle('is-cut', isCut);
+				place(el, q);
+				if (isCut) el.style.top = '50%';
+			});
+			root.querySelector('[data-bits-out]')!.textContent = String(bits);
+			root.querySelector('[data-prune-out]')!.textContent = `${Math.round(ratio * 100)}%`;
+			root.querySelector('[data-read]')!.textContent =
+				`표현할 수 있는 값: ${levels}가지\n크기: 16비트의 ${Math.round((bits / 16) * 100)}%${nCut ? ` · 그중 ${nCut}개는 0으로 잘라냄` : ''}\n원래 값과의 평균 차이: ${(err / w.length).toFixed(3)}`;
+		}
+
+		bitsInput.addEventListener('input', update);
+		pruneInput.addEventListener('input', update);
+		update();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-quant-prune]').forEach(setup);
+</script>

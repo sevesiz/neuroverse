@@ -1,0 +1,118 @@
+---
+/**
+ * 수상한 광고에서 위험 신호 찾기 (1권 5.2).
+ * parts: 문자열(그냥 글)과 { text, why }(누를 수 있는 위험 신호)를 섞은 배열.
+ * 찾은 신호는 아래 목록에 이유와 함께 쌓이고, 몇 개 찾았는지 셉니다.
+ */
+import './shared.css';
+import type { FlagPart } from '../../data/marked-text.ts';
+
+interface Props {
+	parts: FlagPart[];
+	title?: string;
+	hint?: string;
+	note?: string;
+}
+const {
+	parts,
+	title = '실험 · 수상한 곳 찾기',
+	hint = '수상해 보이는 부분을 눌러보세요. 몇 군데나 찾을 수 있을까요?',
+	note,
+} = Astro.props;
+const total = parts.filter((p) => typeof p !== 'string').length;
+---
+
+<div class="nv-widget not-content" data-red-flags data-total={total}>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<p class="rf-ad">
+			{
+				parts.map((p) =>
+					typeof p === 'string' ? (
+						p
+					) : (
+						<button type="button" class="rf-flag" data-why={p.why} aria-pressed="false">{p.text}</button>
+					),
+				)
+			}
+		</p>
+		<p class="w-score rf-count" aria-live="polite">찾은 곳 <b data-count>0 / {total}</b></p>
+		<ol class="rf-found" data-found></ol>
+		{note && <p class="nv-note">{note}</p>}
+	</div>
+</div>
+
+<style is:global>
+	.rf-ad {
+		margin: 0;
+		padding: 1rem;
+		border: 2px dashed var(--sl-color-orange);
+		border-radius: 8px;
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 2;
+	}
+	.rf-flag {
+		display: inline;
+		padding: 0 0.15rem;
+		border: 0;
+		border-radius: 3px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		text-decoration: underline dotted var(--sl-color-gray-4);
+		text-underline-offset: 0.25em;
+	}
+	.rf-flag:hover {
+		background: var(--sl-color-gray-6);
+	}
+	.rf-flag[aria-pressed='true'] {
+		background: var(--sl-color-red-low);
+		color: var(--sl-color-red);
+		text-decoration: underline solid var(--sl-color-red);
+		cursor: default;
+	}
+	.rf-flag:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.rf-count {
+		margin-bottom: 0.5rem;
+	}
+	.rf-found {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0;
+		padding-left: 1.4rem;
+		font-size: 0.875rem;
+		line-height: 1.6;
+	}
+	.rf-found:empty {
+		display: none;
+	}
+</style>
+
+<script>
+	function setup(root: HTMLElement) {
+		const total = Number(root.dataset.total);
+		const found = root.querySelector('[data-found]')!;
+		const count = root.querySelector('[data-count]')!;
+		root.querySelectorAll<HTMLButtonElement>('.rf-flag').forEach((f) => {
+			f.addEventListener('click', () => {
+				if (f.getAttribute('aria-pressed') === 'true') return;
+				f.setAttribute('aria-pressed', 'true');
+				const li = document.createElement('li');
+				const b = document.createElement('b');
+				b.textContent = `"${f.textContent}"`;
+				li.append(b, ` ${f.dataset.why}`);
+				found.append(li);
+				const n = found.children.length;
+				count.textContent = n === total ? `${n} / ${total} · 다 찾았어요` : `${n} / ${total}`;
+			});
+		});
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-red-flags]').forEach(setup);
+</script>

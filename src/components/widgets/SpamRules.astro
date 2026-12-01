@@ -1,0 +1,86 @@
+---
+/**
+ * 단어 규칙으로 스팸 거르기 (2권 1.2).
+ * 조건 버튼을 켜고 끄면, 켜진 조건 중 하나라도 문자에 들어 있으면 "스팸"으로 판정합니다.
+ * messages: [{ text, spam }]  rules: [{ label, match }]  (match 는 문자 안에서 찾을 글자)
+ */
+import './shared.css';
+import { ruleMessages, spamRules } from '../../data/spam-messages';
+
+interface Props {
+	messages?: { text: string; spam: boolean }[];
+	rules?: { label: string; match: string }[];
+	title?: string;
+	hint?: string;
+}
+const {
+	messages = ruleMessages,
+	rules = spamRules,
+	title = '실험 · 규칙으로 스팸 거르기',
+	hint = `조건을 눌러서 켜고 꺼보세요. 하나라도 맞으면 스팸으로 봅니다. ${ruleMessages.length}개 중 몇 개까지 맞힐 수 있을까요?`,
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-spam-rules>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<div class="w-ctl" role="group" aria-label="스팸 조건">
+			{
+				rules.map((r) => (
+					<button type="button" class="nv-btn nv-btn--small w-toggle" aria-pressed="false" data-rule={r.match}>
+						{r.label}
+					</button>
+				))
+			}
+		</div>
+		<p class="w-score" aria-live="polite"><b data-score>0</b> / {messages.length} 맞힘</p>
+		<ol class="w-msgs">
+			{
+				messages.map((m) => (
+					<li class="w-msg" data-spam={m.spam ? '1' : '0'}>
+						<span class="w-msg__mark" aria-hidden="true" />
+						<span data-text>{m.text}</span>
+						<span class="w-msg__tags">
+							정답 {m.spam ? '스팸' : '정상'} · 판정 <span data-verdict>정상</span>
+							<span class="sr-only" data-sr />
+						</span>
+					</li>
+				))
+			}
+		</ol>
+	</div>
+</div>
+
+<script>
+	function setup(root: HTMLElement) {
+		const ruleBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-rule]')];
+		const items = [...root.querySelectorAll<HTMLElement>('.w-msg')];
+		const scoreEl = root.querySelector<HTMLElement>('[data-score]')!;
+
+		function update() {
+			const active = ruleBtns.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.rule!);
+			let correct = 0;
+			for (const li of items) {
+				const text = li.querySelector('[data-text]')!.textContent || '';
+				const saysSpam = active.some((m) => text.includes(m));
+				const ok = saysSpam === (li.dataset.spam === '1');
+				if (ok) correct++;
+				li.classList.toggle('is-wrong', !ok);
+				li.querySelector('[data-verdict]')!.textContent = saysSpam ? '스팸' : '정상';
+				li.querySelector('[data-sr]')!.textContent = ok ? ' (맞음)' : ' (틀림)';
+			}
+			scoreEl.textContent = String(correct);
+		}
+
+		for (const b of ruleBtns) {
+			b.addEventListener('click', () => {
+				b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+				update();
+			});
+		}
+		update();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-spam-rules]').forEach(setup);
+</script>

@@ -1,0 +1,187 @@
+---
+/**
+ * 경사하강법 — 손실 산에서 공 굴리기 (2권 2.3).
+ * 손실 곡선 L(w) = 0.08w⁴ − 0.5w² + 0.3w + 2 (왼쪽 골짜기가 더 깊음).
+ * 한 걸음: w ← w − 보폭 × 기울기. 그래프 범위(−3.2 ~ 3.2)를 벗어나면 "날아갔다"로 처리합니다.
+ */
+import './shared.css';
+
+interface Props {
+	title?: string;
+	hint?: string;
+}
+const {
+	title = '실험 · 기울기만 보고 내려가기',
+	hint = '공은 가중치 하나의 값이고, 높이는 그때의 손실(얼마나 틀렸나)이에요. 공은 발밑의 기울기만 알 수 있어요. "한 걸음"을 눌러보세요.',
+} = Astro.props;
+---
+
+<div class="nv-widget not-content" data-hill>
+	<div class="nv-widget__bar"><span>{title}</span></div>
+	<div class="nv-widget__body">
+		<p class="w-hint">{hint}</p>
+		<svg viewBox="0 0 600 260" class="w-svg gh-plot" role="img" aria-label="손실 곡선과 공의 위치. 아래 글로 현재 상태를 알려줍니다.">
+			<path class="gh-curve" data-curve></path>
+			<g data-trail></g>
+			<circle class="gh-ball" r="9" data-ball></circle>
+		</svg>
+		<p class="gh-axis"><span>← 가중치가 작음</span><span>가중치가 큼 →</span></p>
+		<label class="w-slider">
+			<span>보폭 (학습률)</span>
+			<output data-lr-out>0.3</output>
+			<input type="range" min="0.05" max="1.4" step="0.05" value="0.3" data-lr />
+		</label>
+		<div class="w-ctl">
+			<button type="button" class="nv-btn nv-btn--small" data-step>한 걸음</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-play aria-pressed="false">자동으로 계속</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-start="-2.8" aria-pressed="true">왼쪽에서 시작</button>
+			<button type="button" class="nv-btn nv-btn--small w-toggle" data-start="2.8" aria-pressed="false">오른쪽에서 시작</button>
+		</div>
+		<p class="w-readout w-mono" aria-live="polite" data-read></p>
+	</div>
+</div>
+
+<style is:global>
+	.gh-plot {
+		border-bottom: 1px solid var(--nv-line);
+	}
+	.gh-curve {
+		fill: none;
+		stroke: var(--sl-color-gray-3);
+		stroke-width: 3;
+	}
+	.gh-ball {
+		fill: var(--sl-color-accent);
+		transition:
+			cx 0.25s ease,
+			cy 0.25s ease;
+	}
+	.gh-dot {
+		fill: var(--sl-color-accent);
+		opacity: 0.35;
+	}
+	.gh-axis {
+		display: flex;
+		justify-content: space-between;
+		margin: 0.3rem 0 1rem;
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.gh-ball {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	const loss = (w: number) => 0.08 * w ** 4 - 0.5 * w * w + 0.3 * w + 2;
+	const grad = (w: number) => 0.32 * w ** 3 - w + 0.3;
+	const MIN = -3.2;
+	const MAX = 3.2;
+	const Y_MAX = 5.2;
+	const sx = (w: number) => ((w - MIN) / (MAX - MIN)) * 600;
+	const sy = (l: number) => 250 - (l / Y_MAX) * 235;
+	const SVG = 'http://www.w3.org/2000/svg';
+	const fmtLr = (n: number) => String(Math.round(n * 100) / 100);
+
+	function setup(root: HTMLElement) {
+		const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+		const lrInput = $<HTMLInputElement>('[data-lr]');
+		const ball = $<SVGCircleElement>('[data-ball]');
+		const trail = $<SVGGElement>('[data-trail]');
+		const playBtn = $<HTMLButtonElement>('[data-play]');
+		const read = $('[data-read]');
+		const startBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-start]')];
+
+		let start = -2.8;
+		let w = start;
+		let steps = 0;
+		let flewAway = false;
+		let timer: number | undefined;
+
+		let d = '';
+		for (let i = 0; i <= 200; i++) {
+			const x = MIN + ((MAX - MIN) * i) / 200;
+			d += `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(loss(x)).toFixed(1)}`;
+		}
+		$('[data-curve]').setAttribute('d', d);
+
+		function render(extra = '') {
+			if (!flewAway) {
+				ball.setAttribute('cx', String(sx(w)));
+				ball.setAttribute('cy', String(sy(loss(w)) - 9));
+			}
+			const g = grad(w);
+			const lr = Number(lrInput.value);
+			read.textContent = flewAway
+				? `${steps}걸음 만에 그래프 밖으로 날아갔어요. 보폭이 너무 커요.`
+				: `${steps}걸음 · 가중치 ${w.toFixed(2)} · 손실 ${loss(w).toFixed(2)}\n기울기 ${g.toFixed(2)} → 다음 걸음 = −보폭 × 기울기 = ${(-lr * g).toFixed(2)}${extra}`;
+		}
+
+		function reset() {
+			stop();
+			w = start;
+			steps = 0;
+			flewAway = false;
+			trail.replaceChildren();
+			render();
+		}
+
+		/** 한 걸음. 계속 움직일 수 있으면 true. */
+		function stepOnce(): boolean {
+			if (flewAway) return false;
+			const dot = document.createElementNS(SVG, 'circle');
+			dot.setAttribute('class', 'gh-dot');
+			dot.setAttribute('r', '3');
+			dot.setAttribute('cx', String(sx(w)));
+			dot.setAttribute('cy', String(sy(loss(w)) - 9));
+			trail.appendChild(dot);
+
+			const move = -Number(lrInput.value) * grad(w);
+			w += move;
+			steps++;
+			if (w < MIN || w > MAX) {
+				flewAway = true;
+				ball.setAttribute('cy', '-50');
+				render();
+				return false;
+			}
+			const settled = Math.abs(move) < 0.002;
+			render(settled ? '\n거의 안 움직여요. 골짜기 바닥에 도착했어요.' : '');
+			return !settled;
+		}
+
+		function stop() {
+			if (timer !== undefined) clearInterval(timer);
+			timer = undefined;
+			playBtn.setAttribute('aria-pressed', 'false');
+		}
+
+		$('[data-step]').addEventListener('click', () => {
+			stop();
+			stepOnce();
+		});
+		playBtn.addEventListener('click', () => {
+			if (timer !== undefined) return stop();
+			playBtn.setAttribute('aria-pressed', 'true');
+			timer = window.setInterval(() => {
+				if (!stepOnce()) stop();
+			}, 350);
+		});
+		for (const b of startBtns) {
+			b.addEventListener('click', () => {
+				startBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				start = Number(b.dataset.start);
+				reset();
+			});
+		}
+		lrInput.addEventListener('input', () => {
+			$('[data-lr-out]').textContent = fmtLr(Number(lrInput.value));
+			render();
+		});
+		reset();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-hill]').forEach(setup);
+</script>
