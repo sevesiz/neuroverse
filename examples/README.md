@@ -9,14 +9,23 @@
 ```
 examples/
 ├─ basics/
+│   ├─ gradient-descent/    ← 2권 2.3 (neuroverse.fyi/basics/gradient-descent/)
+│   │   ├─ README.md
+│   │   ├─ gradient_descent.ipynb
+│   │   └─ requirements.txt
 │   ├─ next-token/          ← 2권 3.1 (neuroverse.fyi/basics/next-token/)
 │   │   ├─ README.md
 │   │   ├─ next_token.ipynb
 │   │   └─ requirements.txt
-│   └─ gradient-descent/    ← 2권 2.3
+│   └─ temperature/         ← 2권 3.3 (neuroverse.fyi/basics/temperature/)
+│       ├─ README.md
+│       ├─ temperature.ipynb
+│       └─ requirements.txt
 └─ clear/
-    └─ check-answers/       ← 1권 2.2
+    └─ check-answers/       ← 1권 2.2 (예시: 다른 권도 같은 방식으로)
 ```
+
+지금 있는 실습: [경사하강법](basics/gradient-descent/) · [다음 말 맞히기](basics/next-token/) · [온도](basics/temperature/)
 
 한 장에 실습이 여러 개면 `01-xxx.ipynb`, `02-xxx.ipynb` 처럼 번호를 붙입니다.
 
