@@ -2,6 +2,7 @@
 title: 학생을 위한 AI 과제 사용 기록 양식
 description: 수행평가나 과제에 AI를 썼을 때 남길 기록 양식입니다. 교육부·교육청 관리 방안이 정한 기재 항목을 그대로 칸으로 만들었습니다.
 authors: [sihyeon]
+resource: { kind: 양식·체크리스트, level: 입문, lang: [한국어], cost: 무료, topics: [공부, 안전·윤리] }
 aiAssisted: "초안 작성 보조"
 ---
 

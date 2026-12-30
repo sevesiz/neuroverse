@@ -2,6 +2,7 @@
 title: AI 공부 처음 30일 로드맵 — 이 교재와 무료 강좌로
 description: 하루 30분~1시간씩, NEUROVERSE 교재와 자료실의 무료 강좌를 섞어 한 달 동안 AI의 기초를 잡는 순서표입니다.
 authors: [sihyeon]
+resource: { kind: 정리 노트, level: 입문, lang: [한국어], cost: 무료, topics: [공부, 기초 이론] }
 aiAssisted: "초안 작성 보조"
 ---
 

@@ -2,6 +2,7 @@
 title: 회사에서 AI 쓰기 전 체크리스트 한 장
 description: 업무에 AI를 쓰기 전에 확인할 것을 한 장에 모았습니다. 활용 가이드 1.1, 1.4, 1.5, 7.6의 내용을 바탕으로 했습니다.
 authors: [sihyeon]
+resource: { kind: 양식·체크리스트, level: 입문, lang: [한국어], cost: 무료, topics: [업무, 안전·윤리] }
 aiAssisted: "초안 작성 보조"
 ---
 
