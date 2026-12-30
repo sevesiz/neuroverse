@@ -372,3 +372,37 @@ h1#_top {
 	font-size: 0.8125rem;
 	color: var(--sl-color-gray-3);
 }
+
+/* 스크롤바: 사이트 색에 맞춤 (밝은/어두운 모드 모두 토큰을 따라감) */
+:root {
+	--nv-scroll-thumb: var(--sl-color-gray-4);
+	--nv-scroll-thumb-hover: var(--sl-color-gray-3);
+	--nv-scroll-track: transparent;
+}
+:root[data-theme='light'] {
+	--nv-scroll-thumb: var(--sl-color-gray-5);
+	--nv-scroll-thumb-hover: var(--sl-color-gray-4);
+}
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--nv-scroll-thumb) var(--nv-scroll-track);
+}
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+::-webkit-scrollbar-track {
+	background: var(--nv-scroll-track);
+}
+::-webkit-scrollbar-thumb {
+	background-color: var(--nv-scroll-thumb);
+	border-radius: 999px;
+	border: 2px solid transparent;
+	background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+	background-color: var(--nv-scroll-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+	background: transparent;
+}

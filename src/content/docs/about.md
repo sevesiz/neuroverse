@@ -53,6 +53,14 @@ NEUROVERSE는 누구나 무료로 읽고, 누구나 고칠 수 있는 한국어 
 출처: Project NEUROVERSE (neuroverse.fyi)
 ```
 
+## 예전 사이트에서 오셨나요?
+
+NEUROVERSE는 회원가입과 게시판이 있던 예전 사이트를 정리하고, 누구나 GitHub로 고칠 수 있는 정적 사이트로 새로 만들었습니다. 그래서 **게시판(커뮤니티, Q&A)과 회원 기능은 종료했습니다.** 예전 계정과 게시글 정보는 더 이상 보관하지 않습니다.
+
+- 교재 각 장의 주소는 예전과 같습니다.
+- 질문이나 오류 제보는 [GitHub Issues](https://github.com/sevesiz/neuroverse/issues)에 남겨주세요.
+- 글을 고치거나 자료를 올리고 싶다면 [기여 안내](/contribute/)를 봐주세요.
+
 ## 운영
 
 이 사이트는 [세베시즈(7xz)](https://7xz.dev/)에서 운영합니다.
