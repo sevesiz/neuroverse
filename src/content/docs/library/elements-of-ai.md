@@ -3,6 +3,7 @@ title: Elements of AI
 description: 헬싱키 대학이 만든, 코딩 없이 AI의 기본 개념을 배우는 무료 온라인 강좌입니다. 한국어판은 없고 영어로 공부해야 합니다.
 official: true
 authors: [nv]
+resource: { kind: 강의, level: 입문, lang: [영어], cost: 무료, topics: [기초 이론, 안전·윤리] }
 ---
 
 ## 어떤 자료인가요?

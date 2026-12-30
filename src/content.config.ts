@@ -21,6 +21,21 @@ export const collections = {
 				 * 예) aiAssisted: "초안 작성 보조"  /  aiAssisted: "번역과 문장 다듬기"
 				 */
 				aiAssisted: z.union([z.boolean(), z.string()]).optional(),
+				/**
+				 * 자료실 꼬리표. 자료실 첫 페이지에서 걸러 보기에 쓰입니다. 값은 아래 목록에서만 고르세요.
+				 * 예) resource: { kind: 영상, level: 입문, lang: [영어, 한국어 자막], cost: 무료, topics: [기초 이론] }
+				 */
+				resource: z
+					.object({
+						kind: z.enum(['강의', '영상', '문서·가이드', '책', '도구', '양식·체크리스트', '정리 노트']),
+						level: z.enum(['입문', '중급', '고급']),
+						lang: z.array(z.enum(['한국어', '영어', '한국어 자막'])).min(1),
+						cost: z.enum(['무료', '일부 유료', '유료']),
+						topics: z
+							.array(z.enum(['기초 이론', 'LLM', '프롬프트', '코딩·실습', '수학', '공부', '업무', '안전·윤리']))
+							.default([]),
+					})
+					.optional(),
 			}),
 		}),
 	}),

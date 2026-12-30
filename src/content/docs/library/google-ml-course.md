@@ -3,6 +3,7 @@ title: Google 머신러닝 단기집중과정
 description: 선형 회귀부터 신경망과 임베딩까지, 영상과 대화형 시각화로 배우는 Google의 머신러닝 입문 과정입니다.
 official: true
 authors: [nv]
+resource: { kind: 강의, level: 입문, lang: [영어], cost: 무료, topics: [기초 이론, 수학] }
 ---
 
 ## 어떤 자료인가요?

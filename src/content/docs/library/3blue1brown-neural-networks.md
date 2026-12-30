@@ -3,6 +3,7 @@ title: 3Blue1Brown 신경망 시리즈
 description: 수식보다 그림으로 신경망, 경사하강법, 트랜스포머와 어텐션을 보여 주는 영상 시리즈입니다. 여러 편에 한국어 자막이 있습니다.
 official: true
 authors: [nv]
+resource: { kind: 영상, level: 입문, lang: [영어, 한국어 자막], cost: 무료, topics: [기초 이론, LLM, 수학] }
 ---
 
 ## 어떤 자료인가요?

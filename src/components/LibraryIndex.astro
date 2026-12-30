@@ -1,0 +1,179 @@
+---
+// 자료실 전체 목록 + 걸러 보기. 각 자료의 frontmatter `resource` 꼬리표를 읽어 카드로 보여줍니다.
+// 버튼을 누르면 브라우저에서 바로 걸러지고, 검색창은 제목·소개에서 찾습니다.
+import { getCollection } from 'astro:content';
+import { authors as registry } from '../data/authors';
+
+const entries = (await getCollection('docs', ({ id }) => id.startsWith('library/'))).filter(
+	(e) => e.id !== 'library' && e.id !== 'library/index',
+);
+
+const items = entries
+	.map((e) => {
+		const d = e.data;
+		const official = d.official === true;
+		const names = (d.authors ?? []).map((k: string) => registry[k]?.name ?? k);
+		return {
+			href: `/${e.id}/`,
+			title: d.title,
+			description: d.description ?? '',
+			official,
+			by: official ? 'Project NEUROVERSE' : names.join(', '),
+			r: d.resource,
+		};
+	})
+	.sort((a, b) => Number(b.official) - Number(a.official) || a.title.localeCompare(b.title, 'ko'));
+
+const groups = [
+	{ key: 'source', label: '구분', values: ['공식', '기여 자료'] },
+	{ key: 'kind', label: '종류', values: ['강의', '영상', '문서·가이드', '책', '도구', '양식·체크리스트', '정리 노트'] },
+	{ key: 'level', label: '수준', values: ['입문', '중급', '고급'] },
+	{ key: 'lang', label: '언어', values: ['한국어', '한국어 자막', '영어'] },
+	{ key: 'cost', label: '비용', values: ['무료', '일부 유료', '유료'] },
+	{ key: 'topics', label: '주제', values: ['기초 이론', 'LLM', '프롬프트', '코딩·실습', '수학', '공부', '업무', '안전·윤리'] },
+];
+// 실제로 쓰이는 값만 버튼으로 보여줍니다.
+const used = (key: string, v: string) =>
+	items.some((it) => {
+		if (key === 'source') return (it.official ? '공식' : '기여 자료') === v;
+		const val = it.r?.[key as keyof NonNullable<typeof it.r>];
+		return Array.isArray(val) ? val.includes(v as never) : val === v;
+	});
+const shownGroups = groups.map((g) => ({ ...g, values: g.values.filter((v) => used(g.key, v)) })).filter((g) => g.values.length > 1);
+---
+
+<section class="nv-lib not-content" data-lib>
+	<div class="nv-lib__search">
+		<label for="nv-lib-q">자료 찾기</label>
+		<input id="nv-lib-q" type="search" placeholder="제목이나 소개로 찾기 (예: 트랜스포머, 수행평가)" data-q />
+	</div>
+	<div class="nv-lib__filters">
+		{
+			shownGroups.map((g) => (
+				<div class="nv-lib__group" role="group" aria-label={g.label}>
+					<span class="nv-lib__glabel">{g.label}</span>
+					{g.values.map((v) => (
+						<button type="button" class="nv-lib__chip" aria-pressed="false" data-key={g.key} data-val={v}>
+							{v}
+						</button>
+					))}
+				</div>
+			))
+		}
+	</div>
+	<p class="nv-lib__count" aria-live="polite" data-count>자료 {items.length}개</p>
+	<ul class="nv-lib__list">
+		{
+			items.map((it) => (
+				<li
+					data-item
+					data-source={it.official ? '공식' : '기여 자료'}
+					data-kind={it.r?.kind ?? ''}
+					data-level={it.r?.level ?? ''}
+					data-lang={(it.r?.lang ?? []).join('|')}
+					data-cost={it.r?.cost ?? ''}
+					data-topics={(it.r?.topics ?? []).join('|')}
+					data-text={`${it.title} ${it.description}`.toLowerCase()}
+				>
+					<a href={it.href}>
+						<span class="nv-lib__badges">
+							<span class:list={['nv-badge', { 'nv-badge--community': !it.official }]}>{it.official ? '공식' : '기여 자료'}</span>
+							{it.r && <span class="nv-lib__tag">{it.r.kind}</span>}
+							{it.r && <span class="nv-lib__tag">{it.r.level}</span>}
+							{it.r && <span class="nv-lib__tag">{it.r.cost}</span>}
+						</span>
+						<span class="nv-lib__title">{it.title}</span>
+						<span class="nv-lib__desc">{it.description}</span>
+						<span class="nv-lib__meta">
+							{it.r && <span>{it.r.lang.join(' · ')}</span>}
+							<span>글 {it.by}</span>
+						</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+	<p class="nv-lib__empty" hidden data-empty>
+		조건에 맞는 자료가 없어요. 버튼을 다시 눌러 조건을 풀어 보세요.
+	</p>
+</section>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>('[data-lib]')) {
+		const chips = [...root.querySelectorAll<HTMLButtonElement>('.nv-lib__chip')];
+		const rows = [...root.querySelectorAll<HTMLElement>('[data-item]')];
+		const q = root.querySelector<HTMLInputElement>('[data-q]')!;
+		const count = root.querySelector<HTMLElement>('[data-count]')!;
+		const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+		const multi = new Set(['lang', 'topics']);
+
+		const apply = () => {
+			// 같은 묶음 안에서는 "또는", 묶음끼리는 "그리고"
+			const active = new Map<string, Set<string>>();
+			for (const c of chips) {
+				if (c.getAttribute('aria-pressed') !== 'true') continue;
+				const k = c.dataset.key!;
+				if (!active.has(k)) active.set(k, new Set());
+				active.get(k)!.add(c.dataset.val!);
+			}
+			const text = q.value.trim().toLowerCase();
+			let n = 0;
+			for (const row of rows) {
+				let ok = !text || (row.dataset.text ?? '').includes(text);
+				for (const [k, vals] of active) {
+					if (!ok) break;
+					const raw = row.dataset[k] ?? '';
+					const have = multi.has(k) ? raw.split('|') : [raw];
+					ok = have.some((h) => vals.has(h));
+				}
+				row.hidden = !ok;
+				if (ok) n++;
+			}
+			count.textContent = `자료 ${n}개`;
+			empty.hidden = n > 0;
+		};
+
+		for (const c of chips) {
+			c.addEventListener('click', () => {
+				c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+				apply();
+			});
+		}
+		q.addEventListener('input', apply);
+	}
+</script>
+
+<style>
+	.nv-lib { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+	.nv-lib__search { display: flex; flex-direction: column; gap: 0.35rem; }
+	.nv-lib__search label { font-size: 0.85rem; font-weight: 600; color: var(--sl-color-gray-2); }
+	.nv-lib__search input {
+		min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--nv-line); border-radius: 8px;
+		background: var(--nv-paper); color: var(--sl-color-white); font: inherit; font-size: 0.95rem;
+	}
+	.nv-lib__search input:focus { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
+	.nv-lib__filters { display: flex; flex-direction: column; gap: 0.5rem; }
+	.nv-lib__group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+	.nv-lib__glabel { width: 2.5rem; font-size: 0.8rem; color: var(--sl-color-gray-3); }
+	.nv-lib__chip {
+		min-height: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--nv-line); border-radius: 999px;
+		background: transparent; color: var(--sl-color-gray-2); font: inherit; font-size: 0.85rem; cursor: pointer;
+	}
+	.nv-lib__chip:hover { border-color: var(--sl-color-gray-4); }
+	.nv-lib__chip[aria-pressed='true'] { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); }
+	.nv-lib__count { margin: 0; font-size: 0.85rem; color: var(--sl-color-gray-3); }
+	.nv-lib__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.875rem; }
+	.nv-lib__list li[hidden] { display: none; }
+	.nv-lib__list a {
+		height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem;
+		border: 1px solid var(--nv-line); border-radius: 10px; background: var(--nv-paper);
+		box-shadow: 4px 4px 0 var(--nv-shadow); color: var(--sl-color-white); text-decoration: none;
+	}
+	.nv-lib__list a:hover { border-color: var(--sl-color-gray-4); }
+	.nv-lib__badges { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+	.nv-lib__tag { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 4px; background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); }
+	.nv-lib__title { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+	.nv-lib__desc { font-size: 0.85rem; line-height: 1.6; color: var(--sl-color-gray-3); flex: 1; }
+	.nv-lib__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: var(--sl-color-gray-4); }
+	.nv-lib__empty { margin: 0; padding: 1rem; border: 1px dashed var(--nv-line); border-radius: 8px; color: var(--sl-color-gray-3); font-size: 0.9rem; }
+</style>

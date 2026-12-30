@@ -3,6 +3,7 @@ title: Hugging Face LLM Course
 description: 언어 모델과 자연어 처리를 Transformers, Datasets 같은 실제 도구로 배우는 Hugging Face의 과정입니다.
 official: true
 authors: [nv]
+resource: { kind: 강의, level: 중급, lang: [영어], cost: 무료, topics: [LLM, 코딩·실습] }
 ---
 
 ## 어떤 자료인가요?

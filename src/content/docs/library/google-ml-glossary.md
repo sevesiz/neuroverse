@@ -3,6 +3,7 @@ title: 머신러닝 용어가 낯설 때 참고할 용어집
 description: AI와 머신러닝을 공부하다 만나는 용어의 정의를 찾아볼 수 있는 Google의 용어집입니다.
 official: true
 authors: [nv]
+resource: { kind: 문서·가이드, level: 입문, lang: [한국어, 영어], cost: 무료, topics: [기초 이론] }
 ---
 
 ## 어떤 자료인가요?

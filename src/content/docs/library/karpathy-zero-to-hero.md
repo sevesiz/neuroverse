@@ -3,6 +3,7 @@ title: "Neural Networks: Zero to Hero (안드레이 카르파시)"
 description: 신경망을 코드로 한 줄씩 직접 짜면서 역전파부터 GPT와 토크나이저까지 만들어 보는 영어 강의입니다. Python을 할 줄 아는 사람에게 좋습니다.
 official: true
 authors: [nv]
+resource: { kind: 강의, level: 중급, lang: [영어], cost: 무료, topics: [코딩·실습, LLM, 기초 이론] }
 ---
 
 ## 어떤 자료인가요?

@@ -3,6 +3,7 @@ title: 모두를 위한 딥러닝 시즌 2
 description: 선형 회귀부터 CNN, RNN까지 PyTorch나 TensorFlow 코드로 실습하는 한국어 딥러닝 강의입니다. 유튜브에서 무료로 볼 수 있습니다.
 official: true
 authors: [nv]
+resource: { kind: 강의, level: 중급, lang: [한국어], cost: 무료, topics: [기초 이론, 코딩·실습] }
 ---
 
 ## 어떤 자료인가요?

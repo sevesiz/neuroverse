@@ -21,7 +21,11 @@ const guideSidebar = [
 	{ label: '7 · 에이전트 도구 이해하기', collapsed: true, items: [{ autogenerate: { directory: 'guide/agents' } }] },
 ];
 
-const librarySidebar = [{ autogenerate: { directory: 'library' } }];
+// 자료실: 첫 페이지가 걸러 보기 목록이고, 아래는 전체 자료를 접어 둔 목록입니다.
+const librarySidebar = [
+	{ label: '자료실 · 찾아보기', slug: 'library' },
+	{ label: '모든 자료', collapsed: true, items: [{ autogenerate: { directory: 'library' } }] },
+];
 
 export default defineConfig({
 	site: 'https://neuroverse.fyi',

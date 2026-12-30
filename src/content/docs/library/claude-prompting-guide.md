@@ -3,6 +3,7 @@ title: Anthropic 프롬프트 엔지니어링 가이드
 description: Claude를 만든 Anthropic의 공식 프롬프트 작성 안내서입니다. 한국어 페이지가 있고, 누구나 무료로 읽을 수 있습니다.
 official: true
 authors: [nv]
+resource: { kind: 문서·가이드, level: 입문, lang: [한국어, 영어], cost: 무료, topics: [프롬프트] }
 ---
 
 ## 어떤 자료인가요?
