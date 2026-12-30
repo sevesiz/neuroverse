@@ -12,4 +12,7 @@ export interface Author {
 export const authors: Record<string, Author> = {
 	// 공식 교재·활용 가이드의 저자
 	nv: { name: 'Project NEUROVERSE' },
+
+	// 기여자
+	sihyeon: { name: 'Sihyeon Park', github: 'sevesiz' },
 };
