@@ -40,7 +40,7 @@ LLM처럼 한 토큰씩 이어 쓰지 않고 여러 질문에 **한 번에** 답
 이 방향은 1.2에서 본 **분류**(정해진 선택지 중 고르기)로 돌아간 셈입니다. 오래된 머신러닝 문제가, 에이전트 시대에 다시 중요해진 것입니다.
 
 :::caution[조심할 점]
-Jev의 속도와 비용 수치는 **회사가 발표한 숫자**이고, 회사도 실제 사용에서는 이보다 낮을 수 있다고 밝혔습니다. 아직 일부에게만 공개됐고, 내부 구조나 기술 논문은 공개되지 않았습니다. 그래서 이 자료에서는 “무엇을 받고 무엇을 돌려주는지”까지만 설명했습니다. 또 정해진 선택지 안에서만 답하게 하면 엉뚱한 형식의 답은 막을 수 있지만, **틀린 선택지를 고르는 것까지 막지는 못합니다.**
+Jev의 속도와 비용 수치는 **회사가 발표한 숫자**이고, 회사도 실제 사용에서는 이보다 낮을 수 있다고 밝혔습니다. 처음엔 일부에게만 공개됐고, 내부 구조나 기술 논문은 지금도 공개되지 않았습니다. 그래서 이 자료에서는 “무엇을 받고 무엇을 돌려주는지”까지만 설명했습니다. 또 정해진 선택지 안에서만 답하게 하면 엉뚱한 형식의 답은 막을 수 있지만, **틀린 선택지를 고르는 것까지 막지는 못합니다.**
 :::
 
 <details>
@@ -55,9 +55,9 @@ Jev는 “보정된(calibrated) 확률”을 내세웁니다. 보정됐다는 �
 </details>
 
 :::tip[요즘 소식 · 2026.12]
-Jev가 나온 지 사흘 만에 가중치를 공개한 비슷한 모델이 등장했고, 그 뒤 OpenAI, 구글, AWS, 마이크로소프트 같은 큰 회사들도 “판단만 빠르게 하는 모델”을 내놓았습니다. 이런 모델을 흔히 **결정 모델**이라고 부릅니다. 다만 TypeSafe는 처음에 자기 회사 시험으로만 성적을 발표해서, 다른 사람들이 공개 시험을 따로 만들어 비교하고 있습니다. 좁고 정해진 일에 잘 맞는다는 평가가 많지만, 어느 방식이 자리 잡을지는 더 지켜봐야 합니다.
+Jev가 나온 뒤 몇 달 사이에 큰 회사들도 “판단만 빠르게 하는 모델”을 내놓았습니다. AWS는 가중치를 공개한 **Strands Decider**를, 마이크로소프트는 **Microsoft-Decision-1**(10월, 미리보기)을, OpenAI는 **Decisions API**(10월 정식 공개)를, 구글은 **Gemini Decisions API**(11월)를 발표했습니다. 이런 모델을 흔히 **결정 모델**이라고 부릅니다. 다만 TypeSafe는 처음에 자기 회사 시험으로만 성적을 발표해서, 다른 사람들이 공개 시험을 따로 만들어 비교하고 있습니다. 좁고 정해진 일에 잘 맞는다는 평가가 많지만, 어느 방식이 자리 잡을지는 더 지켜봐야 합니다.
 
-출처: [The Batch (DeepLearning.AI)](https://charonhub.deeplearning.ai/decision-models-take-off-jev-and-its-successors-made-so-called-system-one-models-popular-in-2026/) · [Wikipedia: Jev](https://en.wikipedia.org/wiki/Jev_(AI_model))
+출처: [TypeSafe 블로그](https://typesafe.ai/blog/introducing-system-one-models-and-jev) · [OpenAI](https://openai.com/index/decisions-api/) · [Google](https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/) · [Microsoft](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-microsoft-decision-1-in-microsoft-foundry-for-decision-and-classific/4562742) · [Strands Decider (GitHub)](https://github.com/strands-labs/strands-decider) · [The Batch (DeepLearning.AI)](https://www.deeplearning.ai/the-batch/decision-models-take-off-jev-and-its-successors-made-so-called-system-one-models-popular-in-2026/)
 :::
 
 ## 정리
