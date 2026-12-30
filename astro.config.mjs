@@ -18,6 +18,7 @@ const guideSidebar = [
 	{ label: '4 · 상황별로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/situations' } }] },
 	{ label: '5 · 기능 제대로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/features' } }] },
 	{ label: '6 · 꿀팁과 사기 걸러내기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tips' } }] },
+	{ label: '7 · 에이전트 도구 이해하기', collapsed: true, items: [{ autogenerate: { directory: 'guide/agents' } }] },
 ];
 
 const librarySidebar = [{ autogenerate: { directory: 'library' } }];
