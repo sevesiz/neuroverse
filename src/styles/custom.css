@@ -406,3 +406,69 @@ h1#_top {
 ::-webkit-scrollbar-corner {
 	background: transparent;
 }
+
+/* ── 홈 아래쪽: 판정 카드, 질문 버튼, 읽을거리 목록, 기여 안내 ── */
+:root {
+	--nv-yes-bg: #1d3a2e; --nv-yes-fg: #8fe0b4;
+	--nv-maybe-bg: #3a3220; --nv-maybe-fg: #f0cf86;
+	--nv-no-bg: #3a2228; --nv-no-fg: #f2a0aa;
+}
+:root[data-theme='light'] {
+	--nv-yes-bg: #dcf3e6; --nv-yes-fg: #1d6b43;
+	--nv-maybe-bg: #fbefd2; --nv-maybe-fg: #7a5a12;
+	--nv-no-bg: #fbe1e4; --nv-no-fg: #9b2635;
+}
+.nv-home-section { margin-top: 4rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.nv-home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.nv-home-head h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 1.75rem); color: var(--sl-color-white); }
+.nv-home-eyebrow { margin: 0 0 0.4rem; font-family: var(--sl-font-mono); font-size: 0.75rem; color: var(--sl-color-accent); }
+.nv-home-sub { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--sl-color-gray-3); }
+.nv-home-more { font-size: 0.9rem; color: var(--sl-color-accent); text-decoration: none; }
+.nv-home-more:hover { color: var(--sl-color-accent-high); }
+
+.nv-verdicts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.875rem; }
+.nv-verdict {
+	display: flex; flex-direction: column; gap: 0.7rem; padding: 1.1rem;
+	border: 1px solid var(--nv-line); border-radius: 10px; background: var(--nv-paper);
+	box-shadow: 4px 4px 0 var(--nv-shadow); color: var(--sl-color-white); text-decoration: none;
+	transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.nv-verdict:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--nv-shadow); border-color: var(--sl-color-gray-4); }
+.nv-verdict__tag { align-self: flex-start; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+.nv-verdict__tag--yes { background: var(--nv-yes-bg); color: var(--nv-yes-fg); }
+.nv-verdict__tag--maybe { background: var(--nv-maybe-bg); color: var(--nv-maybe-fg); }
+.nv-verdict__tag--no { background: var(--nv-no-bg); color: var(--nv-no-fg); }
+.nv-verdict__title { font-size: 1rem; font-weight: 600; line-height: 1.45; }
+.nv-verdict__body { font-size: 0.85rem; line-height: 1.6; color: var(--sl-color-gray-3); flex: 1; }
+.nv-verdict__meta { font-family: var(--sl-font-mono); font-size: 0.7rem; color: var(--sl-color-gray-4); }
+
+.nv-questions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.nv-questions a {
+	display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 1rem;
+	border: 1px solid var(--nv-line); border-radius: 999px; background: var(--nv-paper);
+	color: var(--sl-color-white); font-size: 0.95rem; text-decoration: none;
+}
+.nv-questions a:hover { border-color: var(--sl-color-accent); }
+.nv-questions span { font-family: var(--sl-font-mono); font-size: 0.7rem; color: var(--sl-color-accent); }
+
+.nv-shelf { border: 1px solid var(--nv-line); border-radius: 10px; background: var(--nv-paper); overflow: hidden; }
+.nv-shelf a {
+	display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.5rem; padding: 1.15rem 1.35rem;
+	border-top: 1px solid var(--nv-line); color: var(--sl-color-white); text-decoration: none;
+}
+.nv-shelf a:first-child { border-top: 0; }
+.nv-shelf a:hover { background: var(--sl-color-accent-low); }
+.nv-shelf__no { width: 4.5rem; font-family: var(--sl-font-mono); font-size: 0.75rem; color: var(--sl-color-accent); }
+.nv-shelf__title { flex: 1 1 12rem; font-size: 1.05rem; font-weight: 600; }
+.nv-shelf__desc { flex: 2 1 18rem; font-size: 0.875rem; color: var(--sl-color-gray-3); }
+.nv-shelf__meta { font-family: var(--sl-font-mono); font-size: 0.75rem; color: var(--sl-color-gray-4); }
+
+.nv-home-contribute {
+	flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
+	gap: 1.25rem 1.5rem; padding: 1.5rem; border: 1px dashed var(--nv-line); border-radius: 10px; margin-bottom: 2rem;
+}
+.nv-home-contribute > div { flex: 1 1 22rem; }
+.nv-home-contribute h2 { margin: 0; font-size: 1.25rem; color: var(--sl-color-white); }
+.nv-home-contribute p { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--sl-color-gray-3); }
+.nv-home-contribute .nv-btn { display: inline-flex; align-items: center; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .nv-verdict { transition: none; } .nv-verdict:hover { transform: none; } }

@@ -1,11 +1,26 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightSidebarTopics from 'starlight-sidebar-topics';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { bookSidebar } from './src/sidebar.generated.mjs';
 
 const REPO = 'https://github.com/sevesiz/neuroverse';
+
+// 활용 가이드: 글이 있는 폴더만 그룹으로 추가하세요 (빈 메뉴를 만들지 않기 위해).
+const guideSidebar = [
+	{ label: '이 가이드에 대해', slug: 'guide' },
+	{ label: '0 · 이 가이드를 읽는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/start' } }] },
+	{ label: '1 · 도구 고르기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tools' } }] },
+	{ label: '2 · 잘 시키는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/prompting' } }] },
+	{ label: '3 · 결과 다루기', collapsed: true, items: [{ autogenerate: { directory: 'guide/results' } }] },
+	{ label: '4 · 상황별로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/situations' } }] },
+	{ label: '5 · 기능 제대로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/features' } }] },
+	{ label: '6 · 꿀팁과 사기 걸러내기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tips' } }] },
+];
+
+const librarySidebar = [{ autogenerate: { directory: 'library' } }];
 
 export default defineConfig({
 	site: 'https://neuroverse.fyi',
@@ -30,35 +45,28 @@ export default defineConfig({
 			components: {
 				Hero: './src/components/Hero.astro',
 				PageTitle: './src/components/PageTitle.astro',
+				Search: './src/components/HeaderTopics.astro',
+				Sidebar: './src/components/Sidebar.astro',
 			},
-			sidebar: [
-				...bookSidebar,
-				{
-					// 활용 가이드: 글이 있는 폴더만 그룹으로 추가하세요 (빈 메뉴를 만들지 않기 위해).
-					label: '활용 가이드',
-					items: [
-						{ label: '이 가이드에 대해', slug: 'guide' },
-						{ label: '0 · 이 가이드를 읽는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/start' } }] },
-						{ label: '1 · 도구 고르기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tools' } }] },
-						{ label: '2 · 잘 시키는 법', collapsed: true, items: [{ autogenerate: { directory: 'guide/prompting' } }] },
-						{ label: '3 · 결과 다루기', collapsed: true, items: [{ autogenerate: { directory: 'guide/results' } }] },
-						{ label: '4 · 상황별로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/situations' } }] },
-						{ label: '5 · 기능 제대로 쓰기', collapsed: true, items: [{ autogenerate: { directory: 'guide/features' } }] },
-						{ label: '6 · 꿀팁과 사기 걸러내기', collapsed: true, items: [{ autogenerate: { directory: 'guide/tips' } }] },
+			plugins: [
+				// 위쪽 탭(1권 · 2권 · 활용 가이드 · 자료실). 왼쪽 메뉴에는 지금 보고 있는 영역의 목차만 나옵니다.
+				starlightSidebarTopics(
+					[
+						{ id: 'clear', label: '1권 · AI 바로 알기', link: '/clear/', items: bookSidebar[0].items },
+						{ id: 'basics', label: '2권 · 기초 이론', link: '/basics/', items: bookSidebar[1].items },
+						{ id: 'guide', label: '활용 가이드', link: '/guide/', items: guideSidebar },
+						{ id: 'library', label: '자료실', link: '/library/', items: librarySidebar },
+						{
+							id: 'project',
+							label: '프로젝트',
+							link: '/about/',
+							items: [
+								{ label: '프로젝트 소개', slug: 'about' },
+								{ label: '기여 안내', slug: 'contribute' },
+							],
+						},
 					],
-				},
-				{
-					label: '자료실',
-					collapsed: true,
-					items: [{ label: '자료실 안내', slug: 'library' }, { autogenerate: { directory: 'library' } }],
-				},
-				{
-					label: '프로젝트',
-					items: [
-						{ label: '프로젝트 소개', slug: 'about' },
-						{ label: '기여 안내', slug: 'contribute' },
-					],
-				},
+				),
 			],
 		}),
 	],
