@@ -1,6 +1,6 @@
 ---
 authors: [nv]
-checked: 2026-12-01
+checked: 2026-12-31
 title: "AI로 글을 쓰면 빨라지지만, 남의 글과 비슷해집니다"
 description: "업무용 글은 AI를 쓰면 시간이 40% 줄고 평가도 좋아졌습니다. 대신 글끼리 서로 닮아 가고, 사실 확인은 여전히 내 몫입니다. 내 초안을 먼저 쓰고 AI를 편집자로 쓰는 방법을 정리했습니다."
 sidebar:
@@ -22,9 +22,9 @@ sidebar:
 
 ### 아이디어는 좋아졌지만, 글끼리 닮아 갔습니다 · 판정: 득과 실이 함께
 
-2024년 영국 엑서터대와 UCL(런던) 연구진은 300명에게 여덟 문장짜리 짧은 이야기를 쓰게 하고, 600명이 평가했습니다. AI가 낸 아이디어를 받아 쓴 이야기는 더 참신하고 잘 썼다는 평가를 받았습니다. 특히 **원래 창의성이 낮았던 사람에게 효과가 컸고**, 창의성이 높은 사람에게는 AI가 별 도움이 되지 않았습니다.
+2024년 영국 엑서터대와 UCL(런던) 연구진은 293명에게 여덟 문장짜리 짧은 이야기를 쓰게 하고, 600명이 평가했습니다. AI가 낸 아이디어를 받아 쓴 이야기는 더 참신하고 잘 썼다는 평가를 받았습니다. 특히 **원래 창의성이 낮았던 사람에게 효과가 컸고**, 창의성이 높은 사람에게는 AI가 별 도움이 되지 않았습니다.
 
-그런데 대가가 있었습니다. AI 아이디어를 받은 사람들의 이야기는 **서로 더 비슷해졌습니다**(유사도 10.7% 증가). 한 사람 한 사람은 나아졌지만, 모아 놓고 보면 다양성이 줄어든 것입니다. 한 반 학생이 모두 AI로 독후감을 쓰면 비슷비슷한 글이 쌓이는 장면을 떠올리면 됩니다.
+그런데 대가가 있었습니다. AI 아이디어를 받은 사람들의 이야기는 **서로 더 비슷해졌습니다.** 연구진은 각 이야기가 같은 조건의 다른 이야기들 평균과 얼마나 닮았는지를 문장 의미 비교(임베딩 유사도)로 쟀는데, AI 아이디어를 하나 받은 조건에서 늘어난 유사도는 AI 없이 쓴 이야기들 사이 유사도 점수 범위의 **10.7%** 에 해당했습니다(다섯 개까지 받은 조건은 8.9%). 한 사람 한 사람은 나아졌지만, 모아 놓고 보면 다양성이 줄어든 것입니다. 한 반 학생이 모두 AI로 독후감을 쓰면 비슷비슷한 글이 쌓이는 장면을 떠올리면 됩니다.
 
 ### 내 말투가 AI의 말투로 끌려갑니다 · 판정: 주의 (한국어는 미검증)
 
@@ -129,5 +129,5 @@ AI로 다듬은 글을 낼 때도 학교 규칙이 먼저입니다. 2026학년�
 ## 참고한 자료
 
 1. [Study finds ChatGPT boosts worker productivity for some writing tasks](https://news.mit.edu/2023/study-finds-chatgpt-boosts-worker-productivity-writing-0714) — MIT News(Noy·Zhang, Science 381권), 2023
-2. [AI found to boost individual creativity – but results in less varied content](https://news.exeter.ac.uk/?p=13749) — University of Exeter(Doshi·Hauser, Science Advances 10권), 2024
+2. [Generative AI enhances individual creativity but reduces the collective diversity of novel content](https://pmc.ncbi.nlm.nih.gov/articles/PMC11244532/) — Doshi·Hauser, Science Advances 10권, 2024 (보도자료: [University of Exeter](https://news.exeter.ac.uk/?p=13749))
 3. [AI Suggestions Homogenize Writing Toward Western Styles and Diminish Cultural Nuances (arXiv:2409.11360)](https://arxiv.org/abs/2409.11360) — Agarwal·Naaman·Vashistha, CHI 2025

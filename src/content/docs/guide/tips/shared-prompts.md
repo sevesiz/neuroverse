@@ -1,6 +1,6 @@
 ---
 authors: [nv]
-checked: 2026-12-01
+checked: 2026-12-31
 title: "남이 만든 프롬프트·스킬, 붙여 넣기 전에 읽어 보세요"
 description: "인터넷에서 받은 프롬프트나 스킬에는 AI를 엉뚱하게 움직이는 숨은 지시나, 설치를 핑계로 악성코드를 까는 단계가 들어 있을 수 있습니다. 실제로 공개 저장소에서 악성 스킬 수백 개가 발견됐습니다."
 sidebar:
@@ -43,16 +43,16 @@ AI에게는 내가 쓴 지시와 남이 준 글이 **똑같은 글**입니다. �
 
 ### 실제 사례: 공개 저장소의 악성 스킬 341개
 
-2026년 2월 보도에 따르면, 보안업체 Koi Security는 한 AI 에이전트 플랫폼의 공개 스킬 저장소에 올라온 스킬 2,857개를 점검해 **341개가 악성**이라고 발표했습니다. 그중 335개는 한 조직이 벌인 것으로 보이는 캠페인이었다고 합니다.
+보안업체 Koi Security의 연구진은 2026년 2월 1일 보고서에서, 한 AI 에이전트 플랫폼의 공개 스킬 저장소에 올라온 스킬 2,857개를 모두 점검해 **341개가 악성**이었다고 밝혔습니다. 그중 335개는 하나의 캠페인으로 보이는 것이었습니다. 2월 16일 덧붙인 내용에서는 저장소가 1만 700개 이상으로 커지는 동안 악성 스킬도 **824개**로 늘었다고 했습니다.
 
 수법은 단순했습니다.
 
 - 암호화폐 지갑, 유튜브 도구, 업무용 연동 도구처럼 **인기 있는 도구로 위장**하고, 유명 이름과 비슷한 이름을 썼습니다.
 - 설명서에 **"쓰기 전에 꼭 먼저 설치해야 하는 것"** 이 있다며, 압축 파일을 내려받게 하거나 **터미널에 명령어를 붙여 넣게** 했습니다.
-- 그렇게 설치된 것은 비밀번호, 접속 키 같은 정보를 빼 가는 **정보 탈취 악성코드**였습니다.
+- 그렇게 설치된 것은 저장된 비밀번호, 브라우저 데이터, 암호화폐 지갑, 접속 키 같은 정보를 빼 가는 **정보 탈취 악성코드**였습니다.
 
 :::note[출처 수준]
-이 사례는 보안 전문 매체 보도(eSecurity Planet)로 확인했고, 보안업체의 원 보고서는 직접 열지 못했습니다. 특정 플랫폼의 사례이지만, "인기 도구로 위장 → 사전 설치를 핑계로 명령어 실행"이라는 수법은 어디서든 쓰일 수 있습니다.
+이 사례는 보안업체가 직접 쓴 원 보고서로 확인했습니다. 원래 Koi 블로그 주소는 지금 Palo Alto Networks 사이트로 넘어가고, 같은 보고서가 Palo Alto Networks 블로그에 같은 저자 이름으로 실려 있습니다. 숫자는 보고서를 쓴 업체가 직접 집계한 것입니다. 특정 플랫폼의 사례이지만, "인기 도구로 위장 → 사전 설치를 핑계로 명령어 실행"이라는 수법은 어디서든 쓰일 수 있습니다.
 :::
 
 ## 받아 쓰기 전에 확인할 것
@@ -95,7 +95,7 @@ Anthropic 도움말은 스킬을 **신뢰할 수 있는 출처에서만** 설치
 ## 정리
 
 - 남이 만든 프롬프트·스킬은 **남의 지시를 내 AI에 넣는 것**입니다. 숨은 지시가 섞여 있으면 AI가 따를 수 있고, 이 문제는 아직 완전히 해결되지 않았습니다.
-- 스킬은 프로그램과 외부 연결까지 담을 수 있습니다. 공개 저장소에서 **악성 스킬 341개**가 발견된 사례가 보도됐습니다.
+- 스킬은 프로그램과 외부 연결까지 담을 수 있습니다. 공개 저장소에서 **악성 스킬 341개**가 발견됐다는 보안업체 보고가 있었습니다.
 - **처음부터 끝까지 읽고**, 모르는 링크·숨기라는 지시·사전 설치·명령어 붙여 넣기가 있으면 쓰지 마세요.
 - 긴 프롬프트를 받아 쓰기보다 **원리만 보고 내 상황에 맞게 짧게** 다시 쓰는 편이 안전하고 효과도 좋습니다.
 
@@ -104,4 +104,5 @@ Anthropic 도움말은 스킬을 **신뢰할 수 있는 출처에서만** 설치
 1. [LLM01:2025 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) — OWASP GenAI Security Project, 2025
 2. [Using Skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude) — Anthropic 고객지원, 2026년 12월 확인
 3. [OpenAI says AI browsers may always be vulnerable to prompt injection attacks](https://techcrunch.com/2025/12/22/openai-says-ai-browsers-may-always-be-vulnerable-to-prompt-injection-attacks/) — TechCrunch, 2025
-4. [Hundreds of Malicious Skills Found in OpenClaw's ClawHub](https://www.esecurityplanet.com/threats/hundreds-of-malicious-skills-found-in-openclaws-clawhub/) — eSecurity Planet, 2026-02-03
+4. [ClawHavoc: 341 Malicious Clawed Skills Found by the Bot They Were Targeting](https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/) — Oren Yomtov(Koi Security), 2026-02-01 (2026-02-16 업데이트)
+5. [Hundreds of Malicious Skills Found in OpenClaw's ClawHub](https://www.esecurityplanet.com/threats/hundreds-of-malicious-skills-found-in-openclaws-clawhub/) — eSecurity Planet, 2026-02-03
